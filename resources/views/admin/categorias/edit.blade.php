@@ -1,0 +1,39 @@
+<x-admin-layout 
+    tittle="Categorías | Inventario"
+    :breadcrumbs="[
+        [
+            'name' => 'Dashboard',
+            'href' => route('admin.dashboard'),
+        ],
+        [
+            'name' => 'Categorías',
+            'href' => route('admin.categorias.index'),
+        ],
+        [
+            'name' => 'Editar',
+        ]
+    ]">
+
+    <x-wire-card>
+
+        <form action="{{ route('admin.categorias.update', $categoria) }}" method="POST" class="space-y-4">
+            @csrf
+            @method('PUT')
+            
+            <x-wire-input label="Nombre" name="nombre" placeholder="Nombre de la categoría" value="{{ old('nombre', $categoria->nombre) }}"/>
+
+            <x-wire-textarea label="Descripción" name="descripcion" placeholder="Descripción de la categoría" value="{{ old('descripcion', $categoria->descripcion) }}">
+                {{ old('descripcion', $categoria->descripcion) }}
+            </x-wire-textarea>
+
+            <div class="flex justify-end">
+                <x-button type="submit" color="primary">
+                    Actualizar
+                </x-button>
+            </div>
+
+        </form>
+
+    </x-wire-card>
+
+</x-admin-layout>

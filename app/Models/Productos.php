@@ -1,0 +1,40 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class Productos extends Model
+{
+
+    use HasFactory;
+
+    protected $fillable = [
+        'nombre',
+        'descripcion',
+        'sku',
+        'codigo_barras',
+        'precio',
+        'categoria_id',
+    ];
+
+    // Relación con categorías
+    public function Categorias()
+    {
+        return $this->belongsTo(Categorias::class, 'categoria_id');
+    }
+
+    // Relación con inventarios
+    public function inventarios()
+    {
+        return $this->hasMany(Inventarios::class);
+    }
+
+    // Relación con imágenes
+    public function Imagenes()
+    {
+        return $this->morphMany(Imagenes::class, 'imagenable');
+    }
+
+}
