@@ -14,6 +14,9 @@ class AlmacenTable extends DataTableComponent
     {
         $this->setPrimaryKey('id');
         $this->setDefaultSort('id', 'desc');
+        $this->setTableWrapperAttributes([
+            'class' => 'overflow-x-auto w-full shadow-sm border border-gray-200 sm:rounded-lg',
+        ]);
     }
 
     public function columns(): array
