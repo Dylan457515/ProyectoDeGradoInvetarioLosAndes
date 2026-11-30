@@ -6,6 +6,10 @@ use Illuminate\Database\Eloquent\Model;
 
 class Almacenes extends Model
 {
+    public function getConnectionName()
+    {
+        return config('database.default');
+    }
     protected $connection = 'mysql';
 
     protected $fillable = [

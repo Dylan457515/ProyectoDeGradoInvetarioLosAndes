@@ -4,165 +4,81 @@ namespace Database\Seeders;
 
 use App\Models\Almacenes;
 use App\Models\Categorias;
+use App\Models\Clientes;
 use App\Models\Identidades;
 use App\Models\Productos;
 use App\Models\Proveedores;
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // 1. Create Users for the 7 Roles
-        $commonPassword = Hash::make('admin');
+        $mostrador = Almacenes::firstOrCreate(
+            ['nombre' => 'La Ceja / Mostrador'], ['ubicacion' => 'Zona La Ceja, El Alto']
+        );
+        Almacenes::firstOrCreate(['nombre' => 'La Ceja / Depósito'], ['ubicacion' => 'Zona La Ceja, El Alto']);
 
-        User::updateOrCreate(
-            ['email' => 'admin@gmail.com'],
-            [
-                'name' => 'Super Administrador',
-                'password' => $commonPassword,
-                'rol' => User::ROLE_SUPER_ADMIN,
+        foreach ([
+            'admin' => ['Administración Demo', User::ROLE_SUPER_ADMIN],
+            'gerencia' => ['Gerencia Demo', User::ROLE_GERENTE],
+            'ventas' => ['Mostrador Demo', User::ROLE_VENDEDOR],
+            'compras' => ['Compras Demo', User::ROLE_COMPRADOR],
+            'almacen' => ['Almacén Demo', User::ROLE_BODEGUERO],
+            'auditor' => ['Auditoría Demo', User::ROLE_AUDITOR],
+        ] as $usuario => [$nombre, $rol]) {
+            $cuenta = User::firstOrNew(['email' => "$usuario@gmail.com"], [
+                'name' => $nombre,
+                'password' => config('control.demo_password') ?: 'ControlDemo2026!',
+                'rol' => $rol,
                 'activo' => true,
-            ]
-        );
+                'almacen_id' => $rol === User::ROLE_VENDEDOR ? $mostrador->id : null,
+            ]);
+            if (!$cuenta->exists) {
+                $cuenta->forceFill(['demo_acceso' => true])->save();
+            }
+        }
 
-        User::updateOrCreate(
-            ['email' => 'gerente@gmail.com'],
-            [
-                'name' => 'Gerente Sucursal Senkata',
-                'password' => $commonPassword,
-                'rol' => User::ROLE_GERENTE,
-                'activo' => true,
-            ]
-        );
+        $ci = Identidades::firstOrCreate(['nombre' => 'CI']);
+        $nit = Identidades::firstOrCreate(['nombre' => 'NIT']);
+        foreach (['001' => 'Cliente de mostrador', '002' => 'Librería de práctica', '003' => 'Oficina de demostración'] as $codigo => $nombre) {
+            Clientes::firstOrCreate(['numero_documento' => "SIM-C-$codigo"], [
+                'nombre' => $nombre, 'identidad_id' => $ci->id,
+            ]);
+        }
+        foreach (['001' => 'Mayorista Papel Ficticio', '002' => 'Distribuidora Insumos Demo'] as $codigo => $nombre) {
+            Proveedores::firstOrCreate(['numero_documento' => "SIM-P-$codigo"], [
+                'nombre' => $nombre, 'identidad_id' => $nit->id, 'email' => "proveedor$codigo@control.example",
+            ]);
+        }
 
-        User::updateOrCreate(
-            ['email' => 'bodega@gmail.com'],
-            [
-                'name' => 'Encargado de Almacén',
-                'password' => $commonPassword,
-                'rol' => User::ROLE_BODEGUERO,
-                'activo' => true,
-            ]
-        );
+        $categorias = [
+            'Papelería escolar' => [
+                'Cuadernos' => [['Cuaderno cuadriculado A4', 14, 32], ['Cuaderno rayado 100 hojas', 12, 30]],
+                'Escritura' => [['Lápiz grafito HB', 2.5, 20], ['Bolígrafo azul', 3.5, 180], ['Marcador escolar', 7, 18]],
+            ],
+            'Oficina' => [
+                'Papeles' => [['Resma papel bond A4', 43, 16], ['Papel de colores A4', 19, 9]],
+                'Organización' => [['Archivador tamaño oficio', 26, 6], ['Carpeta plástica A4', 5, 22]],
+            ],
+            'Accesorios' => [
+                'Informática' => [['Memoria USB 32 GB', 48, 9], ['Cable USB-C', 27, 10], ['Mouse óptico', 38, 7]],
+            ],
+        ];
+        $indice = 1;
+        foreach ($categorias as $nombrePadre => $grupos) {
+            $padre = Categorias::firstOrCreate(['nombre' => $nombrePadre]);
+            foreach ($grupos as $nombreGrupo => $articulos) {
+                $grupo = Categorias::firstOrCreate(['nombre' => $nombreGrupo], ['categoria_padre_id' => $padre->id]);
+                foreach ($articulos as [$nombre, $precio, $minimo]) {
+                    Productos::firstOrCreate(['sku' => sprintf('SIM-%03d', $indice++)], [
+                        'nombre' => $nombre, 'precio' => $precio, 'categoria_id' => $grupo->id, 'stock_minimo' => $minimo,
+                    ]);
+                }
+            }
+        }
 
-        User::updateOrCreate(
-            ['email' => 'vendedor@gmail.com'],
-            [
-                'name' => 'Vendedor de Mostrador',
-                'password' => $commonPassword,
-                'rol' => User::ROLE_VENDEDOR,
-                'activo' => true,
-            ]
-        );
-
-        User::updateOrCreate(
-            ['email' => 'comprador@gmail.com'],
-            [
-                'name' => 'Responsable de Adquisiciones',
-                'password' => $commonPassword,
-                'rol' => User::ROLE_COMPRADOR,
-                'activo' => true,
-            ]
-        );
-
-        User::updateOrCreate(
-            ['email' => 'auditor@gmail.com'],
-            [
-                'name' => 'Contador y Auditor',
-                'password' => $commonPassword,
-                'rol' => User::ROLE_AUDITOR,
-                'activo' => true,
-            ]
-        );
-
-        User::updateOrCreate(
-            ['email' => 'despacho@gmail.com'],
-            [
-                'name' => 'Operador Logístico / Despacho',
-                'password' => $commonPassword,
-                'rol' => User::ROLE_DESPACHADOR,
-                'activo' => true,
-            ]
-        );
-
-        // 2. Create Categories
-        $catElectronica = Categorias::firstOrCreate(['nombre' => 'Electrónica'], ['descripcion' => 'Dispositivos y gadgets']);
-        $catHogar = Categorias::firstOrCreate(['nombre' => 'Hogar'], ['descripcion' => 'Artículos para el hogar']);
-        $catHerramientas = Categorias::firstOrCreate(['nombre' => 'Herramientas'], ['descripcion' => 'Herramientas de construcción']);
-
-        // 3. Create Almacenes (Sedes)
-        $almSenkata = Almacenes::firstOrCreate(['nombre' => 'Sede Senkata'], ['ubicacion' => 'Av. 6 de Marzo, El Alto']);
-        $almCeja = Almacenes::firstOrCreate(['nombre' => 'Sede La Ceja'], ['ubicacion' => 'Calle 2, El Alto']);
-
-        // Asignar almacén al gerente y bodeguero
-        User::where('email', 'gerente@gmail.com')->update(['almacen_id' => $almSenkata->id]);
-        User::where('email', 'bodega@gmail.com')->update(['almacen_id' => $almSenkata->id]);
-
-        // 4. Create Identidades
-        $idCI = Identidades::firstOrCreate(['nombre' => 'CI']);
-        $idNIT = Identidades::firstOrCreate(['nombre' => 'NIT']);
-
-        // 5. Create Providers
-        Proveedores::firstOrCreate(
-            ['numero_documento' => '1020304050'],
-            [
-                'nombre' => 'Importadora Los Andes',
-                'identidad_id' => $idNIT->id,
-                'email' => 'ventas@losandes.com',
-                'telefono' => '2284050',
-                'direccion' => 'Zona Industrial, La Paz'
-            ]
-        );
-
-        Proveedores::firstOrCreate(
-            ['numero_documento' => '9988776655'],
-            [
-                'nombre' => 'Distribuidora El Sol',
-                'identidad_id' => $idNIT->id,
-                'email' => 'contacto@elsol.com',
-                'telefono' => '70612345',
-                'direccion' => 'Av. Montes, La Paz'
-            ]
-        );
-
-        // 6. Create Products
-        Productos::firstOrCreate(
-            ['sku' => 'TOOL-001'],
-            [
-                'nombre' => 'Taladro Percutor Bosch',
-                'descripcion' => 'Taladro profesional 600W',
-                'codigo_barras' => '7770001',
-                'precio' => 450.00,
-                'categoria_id' => $catHerramientas->id
-            ]
-        );
-
-        Productos::firstOrCreate(
-            ['sku' => 'TOOL-002'],
-            [
-                'nombre' => 'Amoladora DeWalt',
-                'descripcion' => 'Amoladora angular 4-1/2"',
-                'codigo_barras' => '7770002',
-                'precio' => 380.00,
-                'categoria_id' => $catHerramientas->id
-            ]
-        );
-
-        Productos::firstOrCreate(
-            ['sku' => 'ELEC-001'],
-            [
-                'nombre' => 'Multímetro Digital',
-                'descripcion' => 'Multímetro básico para hogar',
-                'codigo_barras' => '7771001',
-                'precio' => 85.00,
-                'categoria_id' => $catElectronica->id
-            ]
-        );
+        $this->call([ConfiguracionInicialSeeder::class, MovimientosHistoricosSeeder::class]);
     }
 }

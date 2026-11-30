@@ -16,7 +16,7 @@ return new class extends Migration
 
             $table->foreignId('identidad_id')
                 ->constrained('identidades')
-                ->onDelete('cascade');
+                ->restrictOnDelete();
 
             $table ->string('numero_documento')
                 ->unique();

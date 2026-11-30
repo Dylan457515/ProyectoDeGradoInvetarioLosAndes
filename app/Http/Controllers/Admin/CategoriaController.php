@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Categorias;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class CategoriaController extends Controller
 {
@@ -21,7 +22,8 @@ class CategoriaController extends Controller
      */
     public function create()
     {
-        return view('admin.categorias.create');
+        $padres = Categorias::whereNull('categoria_padre_id')->orderBy('nombre')->get();
+        return view('admin.categorias.create', compact('padres'));
     }
 
     /**
@@ -32,6 +34,7 @@ class CategoriaController extends Controller
         $data = $request->validate([
             'nombre' => 'required|string|max:255|unique:categorias',
             'descripcion' => 'nullable|string|max:1000',
+            'categoria_padre_id' => ['nullable', Rule::exists('categorias', 'id')->whereNull('categoria_padre_id')],
         ]);
 
         $categoria = Categorias::create($data);
@@ -50,7 +53,8 @@ class CategoriaController extends Controller
      */
     public function edit(Categorias $categoria)
     {
-        return view('admin.categorias.edit', compact('categoria'));
+        $padres = Categorias::whereNull('categoria_padre_id')->whereKeyNot($categoria->id)->orderBy('nombre')->get();
+        return view('admin.categorias.edit', compact('categoria', 'padres'));
     }
 
     /**
@@ -61,6 +65,12 @@ class CategoriaController extends Controller
         $data = $request->validate([
             'nombre' => 'required|string|max:255|unique:categorias,nombre,' . $categoria->id,
             'descripcion' => 'nullable|string|max:1000',
+            'categoria_padre_id' => [
+                'nullable',
+                Rule::prohibitedIf($categoria->hijas()->exists()),
+                Rule::notIn([$categoria->id]),
+                Rule::exists('categorias', 'id')->whereNull('categoria_padre_id'),
+            ],
         ]);
 
         $categoria->update($data);
@@ -80,11 +90,11 @@ class CategoriaController extends Controller
     public function destroy(Categorias $categoria)
     {
 
-        if ($categoria->Productos()->count()) {
+        if ($categoria->Productos()->exists() || $categoria->hijas()->exists()) {
             session()->flash('swal', [
                 'icon' => 'error',
                 'title' => '¡No se puede eliminar!',
-                'text' => "La categoría '{$categoria->nombre}' no se puede eliminar porque tiene productos asociados.",
+                'text' => "La categoría tiene productos o subcategorías asociadas.",
             ]);
 
             return redirect()->route('admin.categorias.index', $categoria);

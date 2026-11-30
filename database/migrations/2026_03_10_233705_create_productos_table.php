@@ -33,7 +33,7 @@ return new class extends Migration
 
             $table->foreignId('categoria_id')
                 ->constrained()
-                ->onDelete('cascade');
+                ->restrictOnDelete();
 
             $table->timestamps();
         });

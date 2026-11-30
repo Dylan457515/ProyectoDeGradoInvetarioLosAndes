@@ -2,7 +2,7 @@
 tittle="Nuevo Producto | Inventario"
 :breadcrumbs="[
     [
-        'name' => 'Dashboard',
+        'name' => 'Inicio',
         'href' => route('admin.dashboard'),
     ],
     [
@@ -24,6 +24,7 @@ tittle="Nuevo Producto | Inventario"
 
             <div class="mb-4 grid grid-cols-2 gap-4">
                 <x-wire-input name="sku" label="SKU" placeholder="Código interno" value="{{ old('sku') }}" />
+                <x-wire-input type="number" min="0" name="stock_minimo" label="Stock mínimo" value="{{ old('stock_minimo', \App\Models\ConfiguracionesSistema::obtener('inventario.stock_minimo_predeterminado', 5)) }}" required />
                 <x-wire-input name="codigo_barras" label="Código de Barras" placeholder="Escanear o ingresar" value="{{ old('codigo_barras') }}" />
             </div>
 

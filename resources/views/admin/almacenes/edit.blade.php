@@ -2,7 +2,7 @@
 tittle="Editar Almacén | Inventario"
 :breadcrumbs="[
     [
-        'name' => 'Dashboard',
+        'name' => 'Inicio',
         'href' => route('admin.dashboard'),
     ],
     [

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Productos;
 use App\Models\Categorias;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class ProductoController extends Controller
 {
@@ -31,9 +32,11 @@ class ProductoController extends Controller
             'sku' => 'nullable|string|max:255|unique:productos',
             'codigo_barras' => 'nullable|string|max:255|unique:productos',
             'precio' => 'required|numeric|min:0',
+            'stock_minimo' => 'required|integer|min:0|max:1000000',
             'categoria_id' => 'required|exists:categorias,id',
         ]);
 
+        $data['sku'] ??= 'LA-'.Str::ulid();
         $producto = Productos::create($data);
 
         session()->flash('swal', [
@@ -61,9 +64,11 @@ class ProductoController extends Controller
             'sku' => 'nullable|string|max:255|unique:productos,sku,' . $producto->id,
             'codigo_barras' => 'nullable|string|max:255|unique:productos,codigo_barras,' . $producto->id,
             'precio' => 'required|numeric|min:0',
+            'stock_minimo' => 'required|integer|min:0|max:1000000',
             'categoria_id' => 'required|exists:categorias,id',
         ]);
 
+        $data['sku'] ??= $producto->sku ?? 'LA-'.Str::ulid();
         $producto->update($data);
 
         session()->flash('swal', [

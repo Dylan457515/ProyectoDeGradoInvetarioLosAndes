@@ -16,6 +16,7 @@ class Productos extends Model
         'sku',
         'codigo_barras',
         'precio',
+        'stock_minimo',
         'categoria_id',
     ];
 
@@ -28,7 +29,7 @@ class Productos extends Model
     // Relación con inventarios
     public function inventarios()
     {
-        return $this->hasMany(Inventarios::class);
+        return $this->hasMany(Inventarios::class, 'producto_id');
     }
 
     // Relación con imágenes

@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('configuraciones_sistema', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('almacen_id')->nullable()->constrained('almacenes')->nullOnDelete();
+            $table->foreignId('almacen_id')->nullable()->constrained('almacenes')->restrictOnDelete();
             $table->string('clave', 100)->index();
             $table->text('valor')->nullable();
             $table->enum('tipo_dato', ['texto', 'numero', 'booleano', 'json'])->default('texto');

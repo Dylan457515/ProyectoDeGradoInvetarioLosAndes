@@ -38,7 +38,7 @@ class ConfiguracionInicialSeeder extends Seeder
             ],
             [
                 'clave' => 'impresion.pie_ticket',
-                'valor' => 'Comercial Los Andes - Casa Matriz La Ceja / Sucursal Senkata - El Alto, Bolivia',
+                'valor' => 'Comercial Los Andes — La Ceja, El Alto',
                 'tipo_dato' => 'texto',
                 'grupo' => 'general',
                 'descripcion' => 'Datos tributarios y comerciales al pie del ticket térmico',
