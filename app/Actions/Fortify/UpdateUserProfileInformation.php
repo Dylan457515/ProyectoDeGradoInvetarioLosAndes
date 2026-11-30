@@ -3,6 +3,8 @@
 namespace App\Actions\Fortify;
 
 use App\Models\User;
+use App\Services\AccesoUsuarios;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -17,9 +19,18 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
      */
     public function update(User $user, array $input): void
     {
+        if (is_string($input['email'] ?? null)) {
+            $input['email'] = strtolower(trim($input['email']));
+        }
+        $cambioCorreo = ($input['email'] ?? null) !== strtolower($user->email);
         Validator::make($input, [
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
+            'email' => ['bail', 'required', 'email', 'max:255', Rule::unique('users')->ignore($user->id),
+                function ($campo, $valor, $fallar) use ($cambioCorreo) {
+                    if (config('control.dominio_acceso') && $cambioCorreo) {
+                        $fallar('Solicita el cambio de Gmail a un superadministrador.');
+                    }
+                }],
             'photo' => ['nullable', 'mimes:jpg,jpeg,png', 'max:1024'],
         ])->validateWithBag('updateProfileInformation');
 
@@ -27,30 +38,18 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
             $user->updateProfilePhoto($input['photo']);
         }
 
-        if ($input['email'] !== $user->email &&
-            $user instanceof MustVerifyEmail) {
-            $this->updateVerifiedUser($user, $input);
-        } else {
-            $user->forceFill([
+        DB::transaction(function () use ($user, $input) {
+            $cuenta = User::lockForUpdate()->findOrFail($user->id);
+            $cuenta->fill([
                 'name' => $input['name'],
-                'email' => $input['email'],
-            ])->save();
+                'email' => config('control.dominio_acceso') ? $cuenta->email : $input['email'],
+            ]);
+            app(AccesoUsuarios::class)->actualizar($cuenta, session()->getId());
+            session(['control.version_acceso' => (int) $cuenta->version_acceso]);
+            $user->setRawAttributes($cuenta->getAttributes(), true);
+        });
+        if ($cambioCorreo && $user instanceof MustVerifyEmail) {
+            $user->sendEmailVerificationNotification();
         }
-    }
-
-    /**
-     * Update the given verified user's profile information.
-     *
-     * @param  array<string, string>  $input
-     */
-    protected function updateVerifiedUser(User $user, array $input): void
-    {
-        $user->forceFill([
-            'name' => $input['name'],
-            'email' => $input['email'],
-            'email_verified_at' => null,
-        ])->save();
-
-        $user->sendEmailVerificationNotification();
     }
 }

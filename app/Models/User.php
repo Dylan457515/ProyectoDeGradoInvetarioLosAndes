@@ -13,7 +13,10 @@ use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
-    protected $connection = 'mysql';
+    public function getConnectionName()
+    {
+        return config('database.default');
+    }
 
     use HasApiTokens;
 
@@ -31,6 +34,12 @@ class User extends Authenticatable
     const ROLE_COMPRADOR = 'comprador';
     const ROLE_AUDITOR = 'auditor';
     const ROLE_DESPACHADOR = 'despachador';
+
+    protected $attributes = [
+        'activo' => true,
+        'rol' => self::ROLE_VENDEDOR,
+        'version_acceso' => 0,
+    ];
 
     /**
      * The attributes that are mass assignable.
@@ -56,6 +65,8 @@ class User extends Authenticatable
         'remember_token',
         'two_factor_recovery_codes',
         'two_factor_secret',
+        'google_sub',
+        'version_acceso',
     ];
 
     /**
@@ -79,7 +90,16 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'activo' => 'boolean',
+            'version_acceso' => 'integer',
+            'demo_acceso' => 'boolean',
         ];
+    }
+
+    public function sendPasswordResetNotification($token)
+    {
+        if (!$this->demo_acceso) {
+            parent::sendPasswordResetNotification($token);
+        }
     }
 
     public function almacen()
@@ -90,6 +110,16 @@ class User extends Authenticatable
     public function isSuperAdmin(): bool
     {
         return $this->rol === self::ROLE_SUPER_ADMIN;
+    }
+
+    public function puedeOperarAlmacen(int $almacen): bool
+    {
+        return $this->isSuperAdmin() || $this->almacen_id === null || (int) $this->almacen_id === $almacen;
+    }
+
+    public function limiteAlmacen(): ?int
+    {
+        return $this->isSuperAdmin() || $this->almacen_id === null ? null : (int) $this->almacen_id;
     }
 
     public function hasRole(string|array $roles): bool
@@ -107,7 +137,12 @@ class User extends Authenticatable
 
     public function getNombreRolAttribute(): string
     {
-        $map = [
+        return self::roles()[$this->rol] ?? ucfirst($this->rol);
+    }
+
+    public static function roles(): array
+    {
+        return [
             self::ROLE_SUPER_ADMIN => 'Super Administrador',
             self::ROLE_GERENTE => 'Gerente de Sucursal',
             self::ROLE_BODEGUERO => 'Encargado de Almacén',
@@ -117,6 +152,5 @@ class User extends Authenticatable
             self::ROLE_DESPACHADOR => 'Despachador / Logística',
         ];
 
-        return $map[$this->rol] ?? ucfirst($this->rol);
     }
 }

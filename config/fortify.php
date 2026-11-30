@@ -73,7 +73,7 @@ return [
     |
     */
 
-    'home' => '/',
+    'home' => '/admin',
 
     /*
     |--------------------------------------------------------------------------
@@ -101,21 +101,20 @@ return [
     |
     */
 
-    'middleware' => ['web'],
+    'middleware' => ['web', 'throttle:confirmacion-sensible'],
 
     /*
     |--------------------------------------------------------------------------
     | Rate Limiting
     |--------------------------------------------------------------------------
     |
-    | By default, Fortify will throttle logins to five requests per minute for
-    | every email and IP address combination. However, if you would like to
-    | specify a custom rate limiter to call then you may specify it here.
+    | Password failures are counted by Control's configurable login pipeline.
+    | Two-factor and passkey endpoints keep their own request limits.
     |
     */
 
     'limiters' => [
-        'login' => 'login',
+        'login' => null,
         'two-factor' => 'two-factor',
         'passkeys' => 'passkeys',
     ],
@@ -162,7 +161,7 @@ return [
     */
 
     'features' => [
-        Features::registration(),
+        ...(env('CONTROL_REGISTRATION', false) ? [Features::registration()] : []),
         Features::resetPasswords(),
         // Features::emailVerification(),
         Features::updateProfileInformation(),

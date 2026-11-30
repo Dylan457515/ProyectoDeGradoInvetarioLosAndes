@@ -169,7 +169,7 @@ return [
     |
     */
 
-    'secure' => env('SESSION_SECURE_COOKIE'),
+    'secure' => env('CONTROL_HTTPS_OBLIGATORIO', false) || env('SESSION_SECURE_COOKIE', false),
 
     /*
     |--------------------------------------------------------------------------

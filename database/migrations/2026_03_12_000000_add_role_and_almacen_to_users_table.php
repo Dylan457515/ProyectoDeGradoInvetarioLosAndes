@@ -12,8 +12,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->string('rol', 30)->default('super_admin')->after('email');
-            $table->foreignId('almacen_id')->nullable()->after('rol')->constrained('almacenes')->nullOnDelete();
+            $table->string('rol', 30)->default('vendedor')->after('email');
+            $table->foreignId('almacen_id')->nullable()->after('rol')->constrained('almacenes')->restrictOnDelete();
             $table->boolean('activo')->default(true)->after('almacen_id');
         });
     }
