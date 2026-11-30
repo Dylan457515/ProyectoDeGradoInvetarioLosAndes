@@ -19,6 +19,16 @@
         "vite": "^7.0.7"
     },
     "dependencies": {
-        "flowbite": "^3.1.2"
+        "@fortawesome/fontawesome-free": "6.7.2",
+        "chart.js": "4.5.1",
+        "flowbite": "^3.1.2",
+        "laravel-echo": "^2.6.3",
+        "pusher-js": "^8.6.0",
+        "sweetalert2": "11.26.3"
+    },
+    "overrides": {
+        "@tailwindcss/typography": {
+            "postcss-selector-parser": "^6.1.5"
+        }
     }
 }
