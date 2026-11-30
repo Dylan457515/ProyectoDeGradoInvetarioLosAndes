@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 class ConfiguracionesSistema extends Model
 {
@@ -25,25 +26,42 @@ class ConfiguracionesSistema extends Model
 
     public static function obtener(string $clave, $default = null, $almacenId = null)
     {
-        $cacheKey = "config:{$almacenId}:{$clave}";
-        
-        return Cache::remember($cacheKey, 3600, function () use ($clave, $default, $almacenId) {
-            $query = self::where('clave', $clave);
-            if ($almacenId) {
-                $config = $query->where('almacen_id', $almacenId)->first();
-                if ($config) {
-                    return self::castearValor($config->valor, $config->tipo_dato);
+        $config = $almacenId ? self::buscar($clave, $almacenId) : null;
+        $config ??= self::buscar($clave, null);
+        return $config ? self::castearValor($config['valor'], $config['tipo_dato']) : $default;
+    }
+
+    private static function buscar(string $clave, $almacenId): ?array
+    {
+        $config = Cache::remember("ajuste:{$almacenId}:{$clave}", 3600, fn () =>
+            self::where('clave', $clave)->where('almacen_id', $almacenId)
+                ->first(['valor', 'tipo_dato'])?->getAttributes() ?? []
+        );
+        return $config ?: null;
+    }
+
+    protected static function booted(): void
+    {
+        $invalidar = function (self $config) {
+            $limpiar = function () use ($config) {
+                Cache::forget("ajuste:{$config->almacen_id}:{$config->clave}");
+                if ($config->almacen_id === null) {
+                    Cache::forget(\App\Services\Ajustes::CACHE);
                 }
+            };
+            if (DB::transactionLevel() > 0) {
+                DB::afterCommit($limpiar);
+            } else {
+                $limpiar();
             }
+        };
+        static::saved($invalidar);
+        static::deleted($invalidar);
+    }
 
-            // Fallback a nivel global
-            $global = self::where('clave', $clave)->whereNull('almacen_id')->first();
-            if ($global) {
-                return self::castearValor($global->valor, $global->tipo_dato);
-            }
-
-            return $default;
-        });
+    public function valorTipado()
+    {
+        return self::castearValor($this->valor, $this->tipo_dato);
     }
 
     private static function castearValor($valor, string $tipo)

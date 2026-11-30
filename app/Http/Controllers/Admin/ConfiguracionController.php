@@ -3,11 +3,111 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\ConfiguracionesSistema;
+use App\Models\FactoresEstacionales;
+use App\Services\Ajustes;
+use App\Services\Marca;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class ConfiguracionController extends Controller
 {
-    public function index()
+    public function index(Marca $marca)
     {
-        return view('admin.configuracion.index');
+        return view('admin.configuracion.index', [
+            'campos' => Ajustes::CAMPOS + Ajustes::SEGURIDAD,
+            'ajustes' => $marca->datos(),
+            'factores' => FactoresEstacionales::orderBy('nombre_evento')->get(),
+        ]);
+    }
+
+    public function seguridad(Request $request, Ajustes $ajustes)
+    {
+        $datos = $request->validate(array_map(fn ($campo) => $campo[2], Ajustes::SEGURIDAD));
+        Cache::lock('configuracion-global', 20)->block(5, fn () => DB::transaction(
+            fn () => $ajustes->guardar($datos, Ajustes::SEGURIDAD)
+        ));
+        return redirect(route('admin.configuracion.index').'#seguridad')->with('status', 'Política de acceso guardada.');
+    }
+
+    public function restablecer(Request $request, Ajustes $ajustes)
+    {
+        $request->validate(['confirmar_restablecer' => 'accepted']);
+        Cache::lock('configuracion-global', 20)->block(5, fn () => DB::transaction(
+            fn () => $ajustes->restablecer()
+        ));
+        return to_route('admin.configuracion.index')->with('status', 'Se restablecieron los ajustes generales y de acceso.');
+    }
+
+    public function update(Request $request, Ajustes $ajustes, Marca $marca)
+    {
+        $reglas = array_map(fn ($campo) => $campo[2], Ajustes::CAMPOS);
+        $datos = $request->validate([
+            ...$reglas,
+            'logo' => 'nullable|file|image|mimes:png,jpg,jpeg,webp|max:2048|dimensions:max_width=2048,max_height=2048',
+        ]);
+        return Cache::lock('configuracion-global', 20)->block(5, function () use ($request, $ajustes, $marca, $datos) {
+            $anterior = $marca->archivo();
+            $ruta = null;
+            if ($request->hasFile('logo')) {
+                $imagen = @imagecreatefromstring($request->file('logo')->get());
+                if (! $imagen) {
+                    throw ValidationException::withMessages(['logo' => 'La imagen no pudo abrirse.']);
+                }
+                $ruta = 'marca/'.Str::uuid().'.png';
+                imagesavealpha($imagen, true);
+                ob_start();
+                imagepng($imagen);
+                $png = ob_get_clean();
+                if (! Storage::disk('local')->put($ruta, $png)) {
+                    throw ValidationException::withMessages(['logo' => 'No se pudo guardar la imagen.']);
+                }
+            }
+            try {
+                DB::transaction(function () use ($ajustes, $datos, $ruta) {
+                    $ajustes->guardar($datos);
+                    if ($ruta) {
+                        ConfiguracionesSistema::updateOrCreate(['clave' => 'marca.archivo', 'almacen_id' => null],
+                            ['valor' => $ruta, 'tipo_dato' => 'texto', 'grupo' => 'sistema']);
+                    }
+                });
+            } catch (\Throwable $error) {
+                if ($ruta) {
+                    Storage::disk('local')->delete($ruta);
+                }
+                throw $error;
+            }
+            if ($ruta && $anterior) {
+                Storage::disk('local')->delete($anterior);
+            }
+            return to_route('admin.configuracion.index')->with('status', 'Ajustes guardados.');
+        });
+    }
+
+    public function factor(Request $request, FactoresEstacionales $factor)
+    {
+        $factor->update($request->validate([
+            'multiplicador_demanda' => 'required|numeric|between:0.1,10',
+            'estado' => 'required|in:activo,inactivo',
+        ]));
+        return redirect(route('admin.configuracion.index').'#estacionalidad')->with('status', 'Factor actualizado.');
+    }
+
+    public function original(Marca $marca)
+    {
+        return response($marca->original(), 200, ['Content-Type' => 'image/png', 'Cache-Control' => 'private, no-store']);
+    }
+
+    public function logo(Request $request, Marca $marca)
+    {
+        abort_unless($marca->datos()['mostrar_logo'] && ($imagen = $marca->imagen()), 404);
+        $respuesta = response($imagen, 200, ['Content-Type' => 'image/png', 'Cache-Control' => 'no-cache']);
+        $respuesta->setEtag(hash('sha256', $imagen));
+        $respuesta->isNotModified($request);
+        return $respuesta;
     }
 }
