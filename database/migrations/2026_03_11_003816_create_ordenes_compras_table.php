@@ -24,7 +24,7 @@ return new class extends Migration
 
             $table->foreignId('proveedor_id')
                 ->constrained('proveedores')
-                ->onDelete('cascade');
+                ->restrictOnDelete();
 
             $table->decimal('total', 10, 2);
 

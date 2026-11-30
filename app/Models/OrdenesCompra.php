@@ -6,22 +6,26 @@ use Illuminate\Database\Eloquent\Model;
 
 class OrdenesCompra extends Model
 {
+    protected $table = 'ordenes_compras';
 
     protected $fillable = [
         'tipo_comprobante',
         'serie',
         'correlativo',
         'fecha',
+        'fecha_entrega_prevista',
         'proveedor_id',
         'total',
         'observacion',
+        'almacen_id',
+        'estado',
     ];
 
     //Relacion de uno a muchos inversa
 
     public function Proveedores()
     {
-        return $this->belongsTo(Proveedores::class);
+        return $this->belongsTo(Proveedores::class, 'proveedor_id');
     }
 
 
