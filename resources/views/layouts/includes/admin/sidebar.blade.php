@@ -1,94 +1,132 @@
 @php
+    $modulosMenu = app(\App\Services\Modulos::class);
     $link = [
         [
-            'name' => 'Dashboard',
+            'name' => 'Inicio',
             'icon' => 'fa-solid fa-gauge',
-            'href' => route('admin.dashboard'),
+            'ruta' => 'admin.dashboard',
             'active' => request()->routeIs('admin.dashboard'),
         ],
         [
             'name' => 'Categorias',
             'icon' => 'fa-solid fa-list',
-            'href' => route('admin.categorias.index'),
+            'ruta' => 'admin.categorias.index',
             'active' => request()->routeIs('admin.categorias.*'),
         ],
         [
             'name' => 'Productos',
             'icon' => 'fa-solid fa-box',
-            'href' => route('admin.productos.index'),
+            'ruta' => 'admin.productos.index',
             'active' => request()->routeIs('admin.productos.*'),
         ],
         [
             'name' => 'Stock Actual',
             'icon' => 'fa-solid fa-boxes-stacked',
-            'href' => route('admin.inventarios.index'),
-            'active' => request()->routeIs('admin.inventarios.*'),
+            'ruta' => 'admin.inventarios.index',
+            'active' => request()->routeIs('admin.inventarios.index'),
+        ],
+        [
+            'name' => 'Conteo físico',
+            'icon' => 'fa-solid fa-clipboard-list',
+            'ruta' => 'admin.conteos.index',
+            'active' => request()->routeIs('admin.conteos.*'),
+            'visible' => auth()->user()->can('mover-inventario'),
+        ],
+        [
+            'name' => 'Kárdex',
+            'icon' => 'fa-solid fa-book',
+            'ruta' => 'admin.inventarios.kardex',
+            'active' => request()->routeIs('admin.inventarios.kardex'),
         ],
         [
             'name' => 'Almacenes',
             'icon' => 'fa-solid fa-warehouse',
-            'href' => route('admin.almacenes.index'),
+            'ruta' => 'admin.almacenes.index',
             'active' => request()->routeIs('admin.almacenes.*'),
         ],
         [
             'name' => 'Identidades',
             'icon' => 'fa-solid fa-id-card',
-            'href' => route('admin.identidades.index'),
+            'ruta' => 'admin.identidades.index',
             'active' => request()->routeIs('admin.identidades.*'),
         ],
         [
             'name' => 'Proveedores',
             'icon' => 'fa-solid fa-truck-field',
-            'href' => route('admin.proveedores.index'),
+            'ruta' => 'admin.proveedores.index',
             'active' => request()->routeIs('admin.proveedores.*'),
         ],
         [
             'name' => 'Clientes',
             'icon' => 'fa-solid fa-users',
-            'href' => route('admin.clientes.index'),
+            'ruta' => 'admin.clientes.index',
             'active' => request()->routeIs('admin.clientes.*'),
         ],
         [
             'name' => 'Compras',
             'icon' => 'fa-solid fa-cart-shopping',
-            'href' => route('admin.compras.index'),
+            'ruta' => 'admin.compras.index',
             'active' => request()->routeIs('admin.compras.*'),
+        ],
+        [
+            'name' => 'Órdenes de compra',
+            'icon' => 'fa-solid fa-file-invoice',
+            'ruta' => 'admin.ordenes.index',
+            'active' => request()->routeIs('admin.ordenes.*'),
+            'visible' => auth()->user()->can('registrar-compras'),
         ],
         [
             'name' => 'Ventas',
             'icon' => 'fa-solid fa-cash-register',
-            'href' => route('admin.ventas.index'),
+            'ruta' => 'admin.ventas.index',
             'active' => request()->routeIs('admin.ventas.*'),
         ],
         [
             'name' => 'Transferencias',
             'icon' => 'fa-solid fa-truck-ramp-box',
-            'href' => route('admin.transferencias.index'),
+            'ruta' => 'admin.transferencias.index',
             'active' => request()->routeIs('admin.transferencias.*'),
         ],
         [
             'name' => 'Arqueo y Caja',
             'icon' => 'fa-solid fa-vault',
-            'href' => route('admin.caja.index'),
+            'ruta' => 'admin.caja.index',
             'active' => request()->routeIs('admin.caja.*'),
+            'visible' => auth()->user()->can('operar-caja'),
         ],
         [
-            'name' => 'Auditoría Dual',
+            'name' => 'Resumen semanal',
+            'icon' => 'fa-solid fa-chart-column',
+            'ruta' => 'admin.reportes.semanal',
+            'active' => request()->routeIs('admin.reportes.semanal', 'admin.reportes.semanal.*'),
+            'visible' => auth()->user()->can('gestionar-catalogos'),
+        ],
+        [
+            'name' => 'Auditoría',
+            'visible' => auth()->user()->can('consultar-auditoria'),
             'icon' => 'fa-solid fa-clipboard-check',
-            'href' => route('admin.auditoria.index'),
+            'ruta' => 'admin.auditoria.index',
             'active' => request()->routeIs('admin.auditoria.*'),
         ],
         [
-            'name' => 'Ajustes Zero-Code',
+            'name' => 'Usuarios',
+            'icon' => 'fa-solid fa-user-gear',
+            'ruta' => 'admin.usuarios.index',
+            'active' => request()->routeIs('admin.usuarios.*'),
+            'visible' => auth()->user()->can('administrar-usuarios'),
+        ],
+        [
+            'name' => 'Ajustes',
             'icon' => 'fa-solid fa-sliders',
-            'href' => route('admin.configuracion.index'),
+            'ruta' => 'admin.configuracion.index',
             'active' => request()->routeIs('admin.configuracion.*'),
+            'visible' => auth()->user()->can('gestionar-catalogos'),
         ],
         // [
         //     'header' => 'Administrar Pagina',
         // ],
         // [
-        //     'name' => 'Dashboard',
+        //     'name' => 'Inicio',
         //     'icon' => 'fa-solid fa-gauge',
         //     'href' => route('admin.dashboard'),
         //     'active' => false,
@@ -119,6 +157,9 @@
     <div class="h-full px-3 pb-4 overflow-y-auto bg-white dark:bg-gray-800">
         <ul class="space-y-2 font-medium">
             @foreach ($link as $link)
+                @continue(!($link['visible'] ?? true))
+                @php($moduloMenu = $modulosMenu->paraRuta($link['ruta'] ?? null))
+                @continue($moduloMenu && !$modulosMenu->visible($moduloMenu))
                 <li>
                     @isset($link['header'])
                         <div class="px-2 py-2 text-xs font-semibold text-gray-500 uppercase ">
@@ -149,7 +190,7 @@
                                 @endforeach
                             </ul>
                         @else
-                            <a href="{{ $link['href'] }}"
+                            <a href="{{ route($link['ruta']) }}"
                                 class="flex items-center p-2 text-gray-900 rounded-lg dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700 group {{ $link['active'] ? 'bg-gray-100' : '' }}">
                                 <span class="w-6 h-6 inline-flex justify-center items-center text-gray-500">
                                     <i class="{{ $link['icon'] }} "></i>

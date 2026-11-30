@@ -1,11 +1,14 @@
+@php
+    $panelSeguro = $panelSeguro ?? false;
+@endphp
 <nav class="fixed top-0 z-50 w-full bg-white border-b border-gray-200 dark:bg-gray-800 dark:border-gray-700">
     <div class="px-3 py-3 lg:px-5 lg:pl-3">
         <div class="flex items-center justify-between">
-            <div class="flex items-center justify-start rtl:justify-end">
-                <button data-drawer-target="logo-sidebar" data-drawer-toggle="logo-sidebar" aria-controls="logo-sidebar"
+            <div class="flex min-w-0 items-center justify-start rtl:justify-end">
+                <button @if ($panelSeguro) data-menu-seguro aria-expanded="false" @else data-drawer-target="logo-sidebar" data-drawer-toggle="logo-sidebar" @endif aria-controls="logo-sidebar"
                     type="button"
                     class="inline-flex items-center p-2 text-sm text-gray-500 rounded-lg sm:hidden hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-200 dark:text-gray-400 dark:hover:bg-gray-700 dark:focus:ring-gray-600">
-                    <span class="sr-only">Open sidebar</span>
+                    <span class="sr-only">Menú principal</span>
                     <svg class="w-6 h-6" aria-hidden="true" fill="currentColor" viewBox="0 0 20 20"
                         xmlns="http://www.w3.org/2000/svg">
                         <path clip-rule="evenodd" fill-rule="evenodd"
@@ -13,22 +16,32 @@
                         </path>
                     </svg>
                 </button>
-                <a href="{{ route('admin.dashboard') }}" class="flex ms-2 md:me-24">
-                    <div class="p-1 bg-blue-600 rounded-lg text-white me-3">
-                        <i class="fa-solid {{ \App\Models\ConfiguracionesSistema::obtener('empresa.icono_clase', 'fa-cube') }} fa-lg"></i>
-                    </div>
+                @php
+                    $marcaPanel = app(\App\Services\Marca::class);
+                @endphp
+                <a href="{{ route('admin.dashboard') }}" class="flex min-w-0 items-center gap-2 ms-2 md:me-12">
+                    @if($marcaPanel->visible('panel'))
+                        <img src="{{ route('marca.logo') }}" alt="" width="36" height="36" class="h-9 w-9 rounded-lg bg-white">
+                    @endif
                     <span
-                        class="self-center text-lg sm:text-xl font-bold whitespace-nowrap text-gray-800 dark:text-white">
-                        {{ \App\Models\ConfiguracionesSistema::obtener('empresa.nombre_sistema', 'Control') }}
+                        class="truncate self-center text-lg sm:text-xl font-bold text-gray-800 dark:text-white">
+                        {{ $marcaPanel->datos()['nombre'] }}
                     </span>
                 </a>
             </div>
+            @if ($panelSeguro)
+                <div class="flex shrink-0 items-center gap-3 text-sm font-medium">
+                    <a class="text-slate-700 hover:underline" href="{{ route('profile.show') }}">Mi perfil</a>
+                    <form method="post" action="{{ route('logout') }}">
+                        @csrf
+                        <button class="text-slate-700 hover:underline">Cerrar sesión</button>
+                    </form>
+                </div>
+            @else
             <!-- Selector de Contexto Multi-Sucursal -->
             @php
                 $sucursalesDisponibles = \App\Models\Almacenes::all();
                 $sucursalActivaId = session('sucursal_activa_id');
-                $totalAlertas = \App\Models\Notificaciones::where('leido', false)->count();
-                $alertasRecientes = \App\Models\Notificaciones::where('leido', false)->latest()->take(5)->get();
             @endphp
 
             @if(Auth::user()->isSuperAdmin() || !Auth::user()->almacen_id)
@@ -53,50 +66,10 @@
                 </div>
             @endif
 
-            <div class="flex items-center gap-3">
-                <!-- Campana de Notificaciones de Stock -->
-                <div class="relative" x-data="{ open: false }">
-                    <button @click="open = !open" type="button" class="relative p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-full focus:outline-none">
-                        <i class="fa-solid fa-bell fa-lg"></i>
-                        @if($totalAlertas > 0)
-                            <span class="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-600 text-[10px] font-bold text-white">
-                                {{ $totalAlertas }}
-                            </span>
-                        @endif
-                    </button>
-
-                    <div x-show="open" @click.outside="open = false" x-cloak
-                        class="absolute right-0 mt-2 w-80 bg-white rounded-lg shadow-lg border border-gray-200 z-50 overflow-hidden">
-                        <div class="p-3 bg-gray-50 border-b border-gray-100 flex items-center justify-between">
-                            <span class="text-xs font-bold text-gray-700 uppercase">Alertas de Inventario</span>
-                            <span class="text-[10px] bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded-full">
-                                {{ $totalAlertas }} activas
-                            </span>
-                        </div>
-                        <div class="max-h-64 overflow-y-auto divide-y divide-gray-100">
-                            @forelse($alertasRecientes as $alerta)
-                                <div class="p-3 hover:bg-gray-50 transition">
-                                    <div class="flex items-center gap-2 mb-1">
-                                        @if($alerta->nivel_criticidad === 'critico')
-                                            <span class="h-2 w-2 rounded-full bg-red-500"></span>
-                                        @elseif($alerta->nivel_criticidad === 'advertencia')
-                                            <span class="h-2 w-2 rounded-full bg-yellow-500"></span>
-                                        @else
-                                            <span class="h-2 w-2 rounded-full bg-blue-500"></span>
-                                        @endif
-                                        <p class="text-xs font-bold text-gray-800">{{ $alerta->titulo }}</p>
-                                    </div>
-                                    <p class="text-[11px] text-gray-600">{{ $alerta->mensaje }}</p>
-                                    <p class="text-[9px] text-gray-400 mt-1">{{ $alerta->created_at->diffForHumans() }}</p>
-                                </div>
-                            @empty
-                                <div class="p-4 text-center text-xs text-gray-400 italic">
-                                    Sin alertas pendientes
-                                </div>
-                            @endforelse
-                        </div>
-                    </div>
-                </div>
+            <div class="flex shrink-0 items-center gap-2 sm:gap-3">
+                @if (app(\App\Services\Modulos::class)->visible('avisos'))
+                    <livewire:admin.campana-avisos />
+                @endif
 
                 <!-- Información de Rol y Sucursal -->
                 <div class="hidden sm:flex flex-col text-right">
@@ -142,6 +115,12 @@
                             <x-dropdown-link href="{{ route('profile.show') }}">
                                 <i class="fa-solid fa-user me-2"></i> Mi Perfil
                             </x-dropdown-link>
+                            @if (app(\App\Services\Modulos::class)->visible('integraciones') && auth()->user()->can('usar-api-inventario'))
+                                <x-dropdown-link href="{{ route('admin.integraciones.index') }}">Integraciones API</x-dropdown-link>
+                            @endif
+                            @if (app(\App\Services\Modulos::class)->visible('rendimiento') && config('pulse.enabled') && auth()->user()->can('viewPulse'))
+                                <x-dropdown-link href="{{ url('/'.config('pulse.path', 'pulse')) }}">Rendimiento</x-dropdown-link>
+                            @endif
 
                             <div class="border-t border-gray-200"></div>
 
@@ -157,6 +136,7 @@
                     </x-dropdown>
                 </div>
             </div>
+            @endif
         </div>
     </div>
 </nav>

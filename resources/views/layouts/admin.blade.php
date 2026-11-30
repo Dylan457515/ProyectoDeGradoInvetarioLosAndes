@@ -11,20 +11,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>{{ $tittle }}</title>
+    <title>{{ \Illuminate\Support\Str::before($tittle, ' | ') }} | {{ app(\App\Services\Marca::class)->datos()['nombre'] }}</title>
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
 
 
-
-    {{-- Fontawesome --}}
-    <script src="https://kit.fontawesome.com/d80e84c47b.js" crossorigin="anonymous"></script>
-
-
-    {{-- SweetAlert2 --}}
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     {{-- wireui --}}
 
@@ -39,7 +32,16 @@
     @stack('css')
 </head>
 
-<body class="font-sans antialiased bg-gray-50 overflow-x-hidden min-h-screen">
+<body class="font-sans antialiased bg-gray-50 overflow-x-hidden min-h-screen"
+    @if (config('broadcasting.default') === 'reverb' && !request()->attributes->get('control.acceso_local_demostracion'))
+        data-reverb-key="{{ config('broadcasting.connections.reverb.key') }}"
+            @if (app(\App\Services\Modulos::class)->visible('avisos'))
+                data-reverb-usuario="{{ auth()->id() }}"
+            @endif
+        @if (request()->routeIs('admin.inventarios.index'))
+            data-reverb-stock="{{ auth()->user()->almacen_id ?? session('sucursal_activa_id') ?? 'todo' }}"
+        @endif
+    @endif>
 
 
     @include('layouts.includes.admin.navigation')
@@ -60,6 +62,17 @@
             @endisset
         </div>
 
+        @if (request()->attributes->get('control.acceso_local_demostracion') && request()->routeIs('admin.dashboard'))
+            <div class="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-950">
+                <span>Puedes usar el panel local y completar el cambio de correo cuando tengas tu Gmail.</span>
+                <a data-confirmacion-sensible href="{{ route('admin.usuarios.edit', auth()->user()) }}" class="font-semibold underline">Configurar mi Gmail</a>
+                <form method="post" action="{{ route('logout') }}">
+                    @csrf
+                    <button class="font-semibold underline">Cerrar sesión</button>
+                </form>
+            </div>
+        @endif
+
         <main class="w-full max-w-full min-w-0">
             {{ $slot }}
         </main>
@@ -68,14 +81,16 @@
 
 
     @stack('modals')
+    <x-confirmacion-contrasena id="confirmar-accion-panel" :accion="route('password.confirm.store', absolute: false)"
+        descripcion="Escribe tu contraseña de Control para continuar con esta acción." integrada />
+    <x-confirmacion-operacion />
 
     @livewireScripts
 
-    <script src="https://cdn.jsdelivr.net/npm/flowbite@3.1.2/dist/flowbite.min.js"></script>
 
     @if (session('swal'))
         <script>
-            Swal.fire(@json(session('swal')));
+            document.addEventListener('DOMContentLoaded', () => window.Swal.fire(@json(session('swal'))));
         </script>
     @endif
 
