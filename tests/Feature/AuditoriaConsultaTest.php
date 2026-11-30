@@ -1,0 +1,114 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Livewire\Admin\Auditoria\AuditoriaIndex;
+use App\Models\Almacenes;
+use App\Models\Reversion;
+use App\Models\User;
+use App\Models\Ventas;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class AuditoriaConsultaTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['database.connections.auditoria' => config('database.connections.sqlite')]);
+        DB::purge('auditoria');
+        Schema::connection('auditoria')->create('registro_auditoria', function (Blueprint $table) {
+            $table->id();
+            $table->uuid('evento_uuid');
+            $table->unsignedBigInteger('almacen_id')->nullable();
+            $table->unsignedBigInteger('user_id')->nullable();
+            $table->string('tipo_evento');
+            $table->string('modulo_afectado');
+            $table->unsignedBigInteger('id_registro_afectado');
+            $table->json('valores_anteriores')->nullable();
+            $table->json('valores_nuevos')->nullable();
+            $table->string('origen');
+            $table->string('direccion_ip')->nullable();
+            $table->string('agente_usuario')->nullable();
+            $table->dateTime('created_at');
+        });
+    }
+
+    public function test_la_bitacora_filtra_y_solo_muestra_campos_modificados_permitidos(): void
+    {
+        $auditor = User::factory()->create(['rol' => User::ROLE_AUDITOR]);
+        $this->evento('users', 20, ['rol' => 'gerente', 'email' => 'mismo@gmail.com', 'password' => 'valor-reservado'],
+            ['rol' => 'vendedor', 'email' => 'mismo@gmail.com', 'password' => 'otro-valor-reservado'], user: $auditor->id);
+        $this->evento('ventas', 413, ['serie' => 'SIM-V', 'correlativo' => 413], fecha: '2026-11-25 03:59:59');
+        $this->evento('ventas', 414, ['serie' => 'SIM-V', 'correlativo' => 414], fecha: '2026-11-26 04:00:00');
+
+        $this->actingAs($auditor);
+        Livewire::test(AuditoriaIndex::class)
+            ->set('desde', '2026-11-25')->set('hasta', '2026-11-25')
+            ->assertDontSee('#413')->assertDontSee('#414')
+            ->set('usuario', '#'.$auditor->id)->set('tipo_evento', 'cambios_permisos')
+            ->assertSee($auditor->name)->assertSee('25/11/2026 00:00:00')
+            ->assertSee('Cambio de permisos o acceso')->assertDontSee('#413')->assertDontSee('#414')
+            ->call('verDetalle', 1)->assertSee('Antes')->assertSee('Después')
+            ->assertSee('gerente')->assertSee('vendedor')->assertDontSee('mismo@gmail.com')
+            ->assertDontSee('valor-reservado')->assertDontSee('otro-valor-reservado');
+    }
+
+    public function test_el_historial_y_la_exportacion_comparten_el_alcance_del_almacen(): void
+    {
+        $sede = Almacenes::create(['nombre' => 'Sede QA', 'ubicacion' => 'El Alto']);
+        $auditor = User::factory()->create(['rol' => User::ROLE_AUDITOR, 'almacen_id' => $sede->id]);
+        $this->evento('ventas', 53, null, ['serie' => 'SIM-V', 'correlativo' => 53]);
+        $this->evento('inventarios', 601, null, [
+            'inventariable_type' => Ventas::class, 'inventariable_id' => 53,
+        ]);
+        $this->evento('reversiones', 10, null, [
+            'documento_type' => Ventas::class, 'documento_id' => 53, 'tipo' => 'anulacion',
+        ]);
+        $this->evento('reversion_lineas', 99, null, ['reversion_id' => 10]);
+        $this->evento('inventarios', 602, null, ['inventariable_type' => Reversion::class, 'inventariable_id' => 10]);
+        $this->evento('inventarios', 603, null, [
+            'inventariable_type' => Ventas::class, 'inventariable_id' => 53,
+        ], sede: 2);
+        $this->evento('ventas', 54, null, ['serie' => 'SIM-V', 'correlativo' => 54], sede: 2);
+
+        $ruta = route('admin.auditoria.historial', ['ventas', 53]);
+        $exportar = route('admin.auditoria.exportar');
+        $this->actingAs($auditor)->get($ruta)->assertOk()->assertSee('Ventas · SIM-V-53')->assertSee('Sede QA')->assertSee('#601')
+            ->assertSee('#602')->assertSee('#99')->assertSee('Anulación')->assertDontSee('#603');
+        $this->get(route('admin.auditoria.historial', ['ventas', 54]))->assertNotFound();
+        Livewire::test(AuditoriaIndex::class)->set('comprobante', 'SIM-V-53')
+            ->assertSee('#601')->assertSee('#602')->assertDontSee('#603')->assertDontSee('#54');
+
+        $datos = ['formato' => 'xlsx', 'comprobante' => 'SIM-V-53'];
+        $this->postJson($exportar, $datos)->assertStatus(423);
+        $this->withSession(['auth.password_confirmed_at' => now()->timestamp])
+            ->post($exportar, $datos)->assertOk()
+            ->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        $this->assertDatabaseHas('auditoria_pendiente', [
+            'tipo_evento' => 'exportacion', 'modulo_afectado' => 'auditoria', 'user_id' => $auditor->id, 'almacen_id' => 1,
+        ]);
+        $evento = DB::table('auditoria_pendiente')->where('tipo_evento', 'exportacion')->sole();
+        $this->assertSame(5, json_decode($evento->valores_nuevos, true)['cantidad_eventos']);
+        $this->actingAs(User::factory()->create(['rol' => User::ROLE_VENDEDOR]))->post($exportar, $datos)->assertForbidden();
+    }
+
+    private function evento(string $modulo, int $id, ?array $antes = null, ?array $despues = null, int $sede = 1,
+        ?int $user = null, string $fecha = '2026-11-25 04:00:00'): void
+    {
+        DB::connection('auditoria')->table('registro_auditoria')->insert([
+            'evento_uuid' => Str::uuid(), 'almacen_id' => $sede, 'user_id' => $user, 'modulo_afectado' => $modulo,
+            'id_registro_afectado' => $id, 'tipo_evento' => $antes && $despues ? 'actualizacion' : ($despues ? 'creacion' : 'eliminacion'),
+            'valores_anteriores' => $antes ? json_encode($antes) : null, 'valores_nuevos' => $despues ? json_encode($despues) : null,
+            'origen' => 'aplicacion', 'created_at' => $fecha,
+        ]);
+    }
+}
+

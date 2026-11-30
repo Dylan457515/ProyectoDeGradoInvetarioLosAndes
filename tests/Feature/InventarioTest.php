@@ -1,0 +1,76 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Livewire\Admin\Compras\CreateCompra;
+use App\Livewire\Admin\Ventas\CreateVenta;
+use App\Models\Almacenes;
+use App\Models\Categorias;
+use App\Models\Clientes;
+use App\Models\Identidades;
+use App\Models\Inventarios;
+use App\Models\Productos;
+use App\Models\Proveedores;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class InventarioTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_registra_entradas_y_salida_al_costo_promedio_y_revierte_una_venta_insuficiente(): void
+    {
+        $user = User::factory()->create(['rol' => User::ROLE_SUPER_ADMIN, 'activo' => true]);
+        Livewire::actingAs($user);
+        $almacen = Almacenes::create(['nombre' => 'Depósito de prueba', 'ubicacion' => 'El Alto']);
+        $categoria = Categorias::create(['nombre' => 'Papelería']);
+        $producto = Productos::create(['nombre' => 'Cuaderno', 'precio' => 15, 'categoria_id' => $categoria->id, 'sku' => 'P-01']);
+        $identidad = Identidades::create(['nombre' => 'CI']);
+        $proveedor = Proveedores::create(['nombre' => 'Proveedor de prueba', 'numero_documento' => '1', 'identidad_id' => $identidad->id]);
+        $cliente = Clientes::create(['nombre' => 'Cliente de prueba', 'numero_documento' => '1', 'identidad_id' => $identidad->id]);
+
+        $compra = Livewire::test(CreateCompra::class)
+            ->assertStatus(200)
+            ->set('almacen_id', $almacen->id)->set('proveedor_id', $proveedor->id)
+            ->set('serie', 'C')->set('correlativo', 1)
+            ->set('producto_id', $producto->id)->set('cantidad', 10)->set('precio', 4)
+            ->call('addItem')->assertStatus(200)->assertCount('items', 1)
+            ->set('producto_id', $producto->id)->set('cantidad', 10)->set('precio', 6)
+            ->call('addItem')->assertStatus(200)->assertCount('items', 2)
+            ->call('save')->assertStatus(200);
+        $compra->assertHasNoErrors();
+        $this->assertSame(1, DB::table('compras')->count(), json_encode($compra->effects));
+        $compra->assertRedirect(route('admin.compras.index'));
+        $saldo = Inventarios::latest('id')->firstOrFail();
+        $this->assertEquals(20, $saldo->cantidad_balance);
+        $this->assertEquals(5, $saldo->costo_balance);
+
+        $ventaPendiente = Livewire::test(CreateVenta::class)
+            ->set('almacen_id', $almacen->id)->set('cliente_id', $cliente->id)
+            ->set('serie', 'V')->set('correlativo', 2)
+            ->set('producto_id', $producto->id)->set('cantidad', 20)->call('addItem');
+
+        Livewire::test(CreateVenta::class)
+            ->set('almacen_id', $almacen->id)->set('cliente_id', $cliente->id)
+            ->set('serie', 'V')->set('correlativo', 1)
+            ->set('producto_id', $producto->id)->set('cantidad', 6)
+            ->call('addItem')->call('save')->assertHasNoErrors()->assertRedirect(route('admin.ventas.index'));
+
+        $ventaPendiente->call('save')->assertNoRedirect();
+        $saldo = Inventarios::latest('id')->firstOrFail();
+        $this->assertEquals(14, $saldo->cantidad_balance);
+        $this->assertEquals(70, $saldo->total_balance);
+        $this->assertEquals(30, $saldo->total_salida);
+        $this->assertSame(1, DB::table('ventas')->count());
+        $this->assertSame(3, DB::table('detalles_productos')->count());
+    }
+
+    public function test_vendedor_no_puede_consultar_auditoria(): void
+    {
+        $user = User::factory()->create(['rol' => User::ROLE_VENDEDOR, 'activo' => true]);
+        $this->actingAs($user)->get(route('admin.auditoria.index'))->assertForbidden();
+    }
+}
