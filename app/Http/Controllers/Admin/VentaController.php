@@ -25,4 +25,10 @@ class VentaController extends Controller
     {
         return view('admin.ventas.show', compact('venta'));
     }
+
+    // Comprobante térmico para impresión con código QR
+    public function ticket(Ventas $venta)
+    {
+        return view('admin.ventas.ticket', compact('venta'));
+    }
 }

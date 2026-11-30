@@ -152,23 +152,37 @@ class CreateVenta extends Component
                     'subtotal' => $item['subtotal'],
                 ]);
 
-                // Actualizar Kardex
+                // Actualizar Kardex con CPP
                 $lastInventory = Inventarios::where('producto_id', $item['producto_id'])
                     ->where('almacen_id', $this->almacen_id)
                     ->orderBy('id', 'desc')
                     ->first();
 
-                $balanceAnterior = $lastInventory ? $lastInventory->cantidad_balance : 0;
-                $totalBalanceAnterior = $lastInventory ? $lastInventory->total_balance : 0;
+                $balanceAnterior = $lastInventory ? (float)$lastInventory->cantidad_balance : 0;
+                $totalBalanceAnterior = $lastInventory ? (float)$lastInventory->total_balance : 0;
+                $costoUnitarioInventario = $lastInventory && $lastInventory->costo_balance > 0 
+                    ? (float)$lastInventory->costo_balance 
+                    : (float)$item['precio'];
+
+                if ($balanceAnterior < (float)$item['cantidad']) {
+                    throw new \Exception("Stock insuficiente para el producto '{$item['nombre']}'. Disponible: {$balanceAnterior}");
+                }
+
+                $totalSalidaContable = round($costoUnitarioInventario * (float)$item['cantidad'], 2);
+                $nuevaCantidadBalance = $balanceAnterior - (float)$item['cantidad'];
+                $nuevoTotalBalance = max(0, $totalBalanceAnterior - $totalSalidaContable);
+                $nuevoCostoBalance = $nuevaCantidadBalance > 0 
+                    ? round($nuevoTotalBalance / $nuevaCantidadBalance, 4) 
+                    : $costoUnitarioInventario;
 
                 Inventarios::create([
                     'detalle' => "Venta - {$this->serie}-{$this->correlativo}",
                     'cantidad_salida' => $item['cantidad'],
-                    'costo_salida' => $item['precio'],
-                    'total_salida' => $item['subtotal'],
-                    'cantidad_balance' => $balanceAnterior - $item['cantidad'],
-                    'costo_balance' => $lastInventory ? $lastInventory->costo_balance : 0,
-                    'total_balance' => $totalBalanceAnterior - $item['subtotal'],
+                    'costo_salida' => $costoUnitarioInventario,
+                    'total_salida' => $totalSalidaContable,
+                    'cantidad_balance' => $nuevaCantidadBalance,
+                    'costo_balance' => $nuevoCostoBalance,
+                    'total_balance' => round($nuevoTotalBalance, 2),
                     'producto_id' => $item['producto_id'],
                     'almacen_id' => $this->almacen_id,
                     'inventariable_id' => $ventaId,

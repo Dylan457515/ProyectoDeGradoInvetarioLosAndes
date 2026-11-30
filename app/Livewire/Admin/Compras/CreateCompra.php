@@ -134,17 +134,23 @@ class CreateCompra extends Component
                     ->orderBy('id', 'desc')
                     ->first();
 
-                $balanceAnterior = $lastInventory ? $lastInventory->cantidad_balance : 0;
-                $totalBalanceAnterior = $lastInventory ? $lastInventory->total_balance : 0;
+                $balanceAnterior = $lastInventory ? (float)$lastInventory->cantidad_balance : 0;
+                $totalBalanceAnterior = $lastInventory ? (float)$lastInventory->total_balance : 0;
+
+                $nuevaCantidadBalance = $balanceAnterior + (float)$item['cantidad'];
+                $nuevoTotalBalance = $totalBalanceAnterior + (float)$item['subtotal'];
+                $costoPromedioPonderado = $nuevaCantidadBalance > 0 
+                    ? round($nuevoTotalBalance / $nuevaCantidadBalance, 4) 
+                    : (float)$item['precio'];
 
                 Inventarios::create([
                     'detalle' => "Compra - {$this->serie}-{$this->correlativo}",
                     'cantidad_entrada' => $item['cantidad'],
                     'costo_entrada' => $item['precio'],
                     'total_entrada' => $item['subtotal'],
-                    'cantidad_balance' => $balanceAnterior + $item['cantidad'],
-                    'costo_balance' => $item['precio'], // Simple approach: use last cost
-                    'total_balance' => $totalBalanceAnterior + $item['subtotal'],
+                    'cantidad_balance' => $nuevaCantidadBalance,
+                    'costo_balance' => $costoPromedioPonderado,
+                    'total_balance' => round($nuevoTotalBalance, 2),
                     'producto_id' => $item['producto_id'],
                     'almacen_id' => $this->almacen_id,
                     'inventariable_id' => $compra->id,

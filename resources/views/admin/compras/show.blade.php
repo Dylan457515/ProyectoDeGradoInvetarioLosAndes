@@ -53,34 +53,36 @@ tittle="Detalle de Compra | Inventario"
 
             <div class="mt-6">
                 <x-wire-card title="Detalle de Productos">
-                    <table class="min-w-full divide-y divide-gray-200">
-                        <thead>
-                            <tr>
-                                <th class="text-left text-xs font-bold text-gray-500 uppercase pb-2">Producto</th>
-                                <th class="text-center text-xs font-bold text-gray-500 uppercase pb-2">Cant.</th>
-                                <th class="text-right text-xs font-bold text-gray-500 uppercase pb-2">Precio</th>
-                                <th class="text-right text-xs font-bold text-gray-500 uppercase pb-2">Subtotal</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-100">
-                            @foreach($compra->detalles as $detalle)
-                            <tr>
-                                <td class="py-3 text-sm">{{ $detalle->producto->nombre }}</td>
-                                <td class="py-3 text-sm text-center">{{ $detalle->cantidad }}</td>
-                                <td class="py-3 text-sm text-right">Bs. {{ number_format($detalle->precio, 2) }}</td>
-                                <td class="py-3 text-sm text-right font-bold">Bs. {{ number_format($detalle->subtotal, 2) }}</td>
-                            </tr>
-                            @endforeach
-                        </tbody>
-                        <tfoot>
-                            <tr>
-                                <td colspan="3" class="pt-4 text-right font-bold uppercase text-gray-600">Total</td>
-                                <td class="pt-4 text-right font-extrabold text-blue-600 text-lg">
-                                    Bs. {{ number_format($compra->total, 2) }}
-                                </td>
-                            </tr>
-                        </tfoot>
-                    </table>
+                    <div class="overflow-x-auto w-full">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead>
+                                <tr>
+                                    <th class="text-left text-xs font-bold text-gray-500 uppercase pb-2">Producto</th>
+                                    <th class="text-center text-xs font-bold text-gray-500 uppercase pb-2">Cant.</th>
+                                    <th class="text-right text-xs font-bold text-gray-500 uppercase pb-2">Precio</th>
+                                    <th class="text-right text-xs font-bold text-gray-500 uppercase pb-2">Subtotal</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100">
+                                @foreach($compra->detalles as $detalle)
+                                <tr>
+                                    <td class="py-3 text-sm">{{ $detalle->producto->nombre }}</td>
+                                    <td class="py-3 text-sm text-center">{{ $detalle->cantidad }}</td>
+                                    <td class="py-3 text-sm text-right">Bs. {{ number_format($detalle->precio, 2) }}</td>
+                                    <td class="py-3 text-sm text-right font-bold">Bs. {{ number_format($detalle->subtotal, 2) }}</td>
+                                </tr>
+                                @endforeach
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="3" class="pt-4 text-right font-bold uppercase text-gray-600">Total</td>
+                                    <td class="pt-4 text-right font-extrabold text-blue-600 text-lg">
+                                        Bs. {{ number_format($compra->total, 2) }}
+                                    </td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
                 </x-wire-card>
             </div>
         </div>
