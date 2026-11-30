@@ -29,11 +29,11 @@ return new class extends Migration
 
             $table->foreignId('almacen_origen_id')
                 ->constrained('almacenes')
-                ->onDelete('cascade');
+                ->restrictOnDelete();
 
             $table->foreignId('almacen_destino_id')
                 ->constrained('almacenes')
-                ->onDelete('cascade');
+                ->restrictOnDelete();
 
 
             $table->timestamps();

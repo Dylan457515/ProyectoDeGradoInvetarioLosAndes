@@ -10,6 +10,12 @@ class CompraTable extends DataTableComponent
 {
     protected $model = Compras::class;
 
+    public function builder(): \Illuminate\Database\Eloquent\Builder
+    {
+        return Compras::query()->when(auth()->user()->almacen_id ?? session('sucursal_activa_id'),
+            fn ($query, $id) => $query->where('compras.almacen_id', $id));
+    }
+
     public function configure(): void
     {
         $this->setPrimaryKey('id');

@@ -9,7 +9,9 @@ use App\Models\Inventarios;
 use App\Models\Productos;
 use App\Models\Proveedores;
 use Carbon\Carbon;
+use App\Services\Kardex;
 use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use WireUi\Traits\WireUiActions;
 
@@ -32,13 +34,17 @@ class CreateCompra extends Component
     public $precio;
 
     // Lista de items
+    #[Locked]
     public $items = [];
+    #[Locked]
     public $total = 0;
 
     // Inicializar fecha
     public function mount()
     {
         $this->fecha = now()->format('Y-m-d');
+        $this->serie = \App\Models\ConfiguracionesSistema::obtener('compras.serie_predeterminada', 'C001');
+        $this->almacen_id = auth()->user()->almacen_id;
     }
 
     // Cargar precio al elegir producto
@@ -46,7 +52,7 @@ class CreateCompra extends Component
     {
         if ($value) {
             $producto = Productos::find($value);
-            $this->precio = $producto->precio;
+            $this->precio = $producto?->precio;
         }
     }
 
@@ -55,8 +61,8 @@ class CreateCompra extends Component
     {
         $this->validate([
             'producto_id' => 'required|exists:productos,id',
-            'cantidad' => 'required|integer|min:1',
-            'precio' => 'required|numeric|min:0',
+            'cantidad' => 'required|integer|min:1|max:1000000',
+            'precio' => 'required|numeric|min:0|max:99999999.99|decimal:0,2',
         ]);
 
         $producto = Productos::find($this->producto_id);
@@ -90,18 +96,23 @@ class CreateCompra extends Component
     // Guardar compra
     public function save()
     {
+        \Illuminate\Support\Facades\Gate::authorize('registrar-compras');
         $this->validate([
-            'tipo_comprobante' => 'required',
-            'serie' => 'required|string',
-            'correlativo' => 'required|integer',
-            'fecha' => 'required|date',
+            'tipo_comprobante' => 'required|in:1,2',
+            'serie' => 'required|string|max:30',
+            'correlativo' => 'required|integer|min:1|max:2147483647',
+            'fecha' => 'required|date|before_or_equal:today',
+            'observacion' => 'nullable|string|max:255',
             'proveedor_id' => 'required|exists:proveedores,id',
             'almacen_id' => 'required|exists:almacenes,id',
             'items' => 'required|array|min:1',
         ]);
 
+        abort_unless(! auth()->user()->almacen_id || auth()->user()->almacen_id == $this->almacen_id, 403);
         try {
             DB::beginTransaction();
+            $kardex = app(Kardex::class);
+            $kardex->bloquearProductos($this->items);
 
             $fechaCompleta = Carbon::parse($this->fecha)->setTimeFrom(now());
 
@@ -114,7 +125,6 @@ class CreateCompra extends Component
                 'almacen_id' => $this->almacen_id,
                 'total' => $this->total,
                 'observacion' => $this->observacion,
-                'orden_compra_id' => 1, // Valor temporal hasta modulo OC
             ]);
 
             foreach ($this->items as $item) {
@@ -129,10 +139,7 @@ class CreateCompra extends Component
                 ]);
 
                 // Actualizar stock en Kardex
-                $lastInventory = Inventarios::where('producto_id', $item['producto_id'])
-                    ->where('almacen_id', $this->almacen_id)
-                    ->orderBy('id', 'desc')
-                    ->first();
+                $lastInventory = $kardex->ultimo($item['producto_id'], $this->almacen_id, true);
 
                 $balanceAnterior = $lastInventory ? (float)$lastInventory->cantidad_balance : 0;
                 $totalBalanceAnterior = $lastInventory ? (float)$lastInventory->total_balance : 0;
@@ -168,9 +175,12 @@ class CreateCompra extends Component
 
             return redirect()->route('admin.compras.index');
 
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             DB::rollBack();
-            $this->notification()->error('Error', $e->getMessage());
+            if (! $e instanceof \DomainException) {
+                report($e);
+            }
+            $this->notification()->error('Error', $e instanceof \DomainException ? $e->getMessage() : 'No se pudo registrar la operación. Revise los datos e intente de nuevo.');
         }
     }
 
@@ -179,7 +189,7 @@ class CreateCompra extends Component
     {
         return view('livewire.admin.compras.create-compra', [
             'proveedores' => Proveedores::all(),
-            'almacenes' => Almacenes::all(),
+            'almacenes' => Almacenes::when(auth()->user()->almacen_id, fn ($query, $id) => $query->whereKey($id))->get(),
             'productos' => Productos::all(),
         ]);
     }

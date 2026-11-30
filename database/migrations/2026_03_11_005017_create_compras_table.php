@@ -22,17 +22,17 @@ return new class extends Migration
 
             $table->timestamp('fecha');
 
-            $table->foreignId('orden_compra_id')
+            $table->foreignId('orden_compra_id')->nullable()
                 ->constrained('ordenes_compras')
-                ->onDelete('cascade');
+                ->restrictOnDelete();
 
             $table->foreignId('proveedor_id')
                 ->constrained('proveedores')
-                ->onDelete('cascade');
+                ->restrictOnDelete();
 
             $table->foreignId('almacen_id')
                 ->constrained('almacenes')
-                ->onDelete('cascade');
+                ->restrictOnDelete();
 
             $table->decimal('total', 10, 2);
 

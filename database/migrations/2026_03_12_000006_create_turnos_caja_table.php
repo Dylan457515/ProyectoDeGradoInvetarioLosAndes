@@ -13,8 +13,8 @@ return new class extends Migration
     {
         Schema::create('turnos_caja', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('almacen_id')->constrained('almacenes')->cascadeOnDelete();
-            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->foreignId('almacen_id')->constrained('almacenes')->restrictOnDelete();
+            $table->foreignId('user_id')->constrained('users')->restrictOnDelete();
             $table->enum('turno', ['manana', 'tarde', 'completo'])->default('completo');
             $table->decimal('monto_apertura', 12, 2)->default(0.00);
             $table->decimal('monto_esperado', 12, 2)->nullable();

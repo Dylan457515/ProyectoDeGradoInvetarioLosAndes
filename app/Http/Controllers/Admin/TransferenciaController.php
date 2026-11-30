@@ -8,9 +8,15 @@ use Illuminate\Http\Request;
 
 class TransferenciaController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        return view('admin.transferencias.index');
+        $almacen = $request->user()->limiteAlmacen();
+        $transferencias = Transferencias::with(['AlmacenOrigen', 'AlmacenDestino'])
+            ->when($almacen, fn ($query) => $query->where(fn ($sucursales) => $sucursales
+                ->where('almacen_origen_id', $almacen)->orWhere('almacen_destino_id', $almacen)))
+            ->latest('id')->paginate(15);
+
+        return view('admin.transferencias.index', compact('transferencias'));
     }
 
     public function create()
@@ -18,8 +24,10 @@ class TransferenciaController extends Controller
         return view('admin.transferencias.create');
     }
 
-    public function show(Transferencias $transferencia)
+    public function show(Request $request, Transferencias $transferencia)
     {
+        abort_unless($request->user()->puedeOperarAlmacen($transferencia->almacen_origen_id)
+            || $request->user()->puedeOperarAlmacen($transferencia->almacen_destino_id), 403);
         return view('admin.transferencias.show', compact('transferencia'));
     }
 }

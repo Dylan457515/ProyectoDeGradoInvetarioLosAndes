@@ -6,10 +6,12 @@ use App\Models\Almacenes;
 use App\Models\DetallesProducto;
 use App\Models\Inventarios;
 use App\Models\Productos;
-use App\Models\RegistroAuditoria;
+use App\Services\Kardex;
+use Livewire\Attributes\Locked;
 use App\Models\Transferencias;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 
 class CreateTransferencia extends Component
@@ -27,14 +29,33 @@ class CreateTransferencia extends Component
     public $stock_disponible = 0;
 
     // Lista de ítems
+    #[Locked]
     public $items = [];
+    #[Locked]
     public $total = 0;
 
     public function mount()
     {
+        $this->almacen_origen_id = auth()->user()->limiteAlmacen() ?? session('sucursal_activa_id');
         $this->fecha = now()->format('Y-m-d');
         $ultimoCorrelativo = Transferencias::max('correlativo') ?? 0;
         $this->correlativo = $ultimoCorrelativo + 1;
+        if (request()->query('preparar') === '1') {
+            $datos = request()->validate([
+                'origen' => 'required|integer|exists:almacenes,id',
+                'destino' => 'required|integer|exists:almacenes,id|different:origen',
+                'producto' => 'required|integer|exists:productos,id',
+                'cantidad' => 'required|integer|min:1|max:2147483647',
+            ]);
+            $usuario = auth()->user();
+            abort_unless($usuario->puedeOperarAlmacen((int) $datos['origen'])
+                && $usuario->puedeOperarAlmacen((int) $datos['destino']), 403);
+            $this->almacen_origen_id = $datos['origen'];
+            $this->almacen_destino_id = $datos['destino'];
+            $this->producto_id = $datos['producto'];
+            $this->cantidad = $datos['cantidad'];
+            $this->checkStock();
+        }
     }
 
     public function updatedAlmacenOrigenId()
@@ -49,7 +70,9 @@ class CreateTransferencia extends Component
 
     public function checkStock()
     {
+        Gate::authorize('mover-inventario');
         if ($this->producto_id && $this->almacen_origen_id) {
+            abort_unless(auth()->user()->puedeOperarAlmacen((int) $this->almacen_origen_id), 403);
             $last = Inventarios::where('producto_id', $this->producto_id)
                 ->where('almacen_id', $this->almacen_origen_id)
                 ->orderBy('id', 'desc')
@@ -104,6 +127,7 @@ class CreateTransferencia extends Component
 
     public function save()
     {
+        Gate::authorize('mover-inventario');
         $this->validate([
             'serie' => 'required|string',
             'correlativo' => 'required|integer',
@@ -112,9 +136,12 @@ class CreateTransferencia extends Component
             'almacen_destino_id' => 'required|exists:almacenes,id|different:almacen_origen_id',
             'items' => 'required|array|min:1',
         ]);
+        abort_unless(auth()->user()->puedeOperarAlmacen((int) $this->almacen_origen_id), 403);
 
         try {
             DB::beginTransaction();
+            $kardex = app(Kardex::class);
+            $kardex->bloquearProductos($this->items);
 
             $fechaCompleta = Carbon::parse($this->fecha)->setTimeFrom(now());
 
@@ -141,20 +168,18 @@ class CreateTransferencia extends Component
                 ]);
 
                 // 1. Descontar de Almacén Origen
-                $lastOrigen = Inventarios::where('producto_id', $item['producto_id'])
-                    ->where('almacen_id', $this->almacen_origen_id)
-                    ->orderBy('id', 'desc')
-                    ->first();
+                $lastOrigen = $kardex->ultimo($item['producto_id'], $this->almacen_origen_id, true);
 
                 $balanceOrig = $lastOrigen ? (float)$lastOrigen->cantidad_balance : 0;
                 $totalBalOrig = $lastOrigen ? (float)$lastOrigen->total_balance : 0;
-                $costoOrig = $lastOrigen && $lastOrigen->costo_balance > 0 ? (float)$lastOrigen->costo_balance : (float)$item['precio'];
+                $costoOrig = (float) ($lastOrigen?->costo_balance ?? 0);
 
                 if ($balanceOrig < (float)$item['cantidad']) {
                     throw new \Exception("Stock insuficiente en origen para '{$item['nombre']}'.");
                 }
 
-                $totalSalidaOrig = round($costoOrig * (float)$item['cantidad'], 2);
+                $totalSalidaOrig = $balanceOrig === (float) $item['cantidad']
+                    ? $totalBalOrig : min($totalBalOrig, round($costoOrig * (float) $item['cantidad'], 2));
                 $nuevaCantOrig = $balanceOrig - (float)$item['cantidad'];
                 $nuevoTotalOrig = max(0, $totalBalOrig - $totalSalidaOrig);
                 $nuevoCostoOrig = $nuevaCantOrig > 0 ? round($nuevoTotalOrig / $nuevaCantOrig, 4) : $costoOrig;
@@ -174,10 +199,7 @@ class CreateTransferencia extends Component
                 ]);
 
                 // 2. Incrementar en Almacén Destino (CPP)
-                $lastDest = Inventarios::where('producto_id', $item['producto_id'])
-                    ->where('almacen_id', $this->almacen_destino_id)
-                    ->orderBy('id', 'desc')
-                    ->first();
+                $lastDest = $kardex->ultimo($item['producto_id'], $this->almacen_destino_id, true);
 
                 $balanceDest = $lastDest ? (float)$lastDest->cantidad_balance : 0;
                 $totalBalDest = $lastDest ? (float)$lastDest->total_balance : 0;
@@ -200,23 +222,6 @@ class CreateTransferencia extends Component
                     'inventariable_type' => Transferencias::class,
                 ]);
             }
-
-            // Registro de Auditoría
-            RegistroAuditoria::registrar(
-                'creacion',
-                'transferencias',
-                $transferencia->id,
-                null,
-                [
-                    'serie' => $this->serie,
-                    'correlativo' => $this->correlativo,
-                    'origen_id' => $this->almacen_origen_id,
-                    'destino_id' => $this->almacen_destino_id,
-                    'total' => $this->total,
-                    'items_count' => count($this->items),
-                ],
-                $this->almacen_origen_id
-            );
 
             DB::commit();
 
@@ -242,6 +247,7 @@ class CreateTransferencia extends Component
     {
         return view('livewire.admin.transferencias.create-transferencia', [
             'almacenes' => Almacenes::all(),
+            'origenes' => Almacenes::when(auth()->user()->limiteAlmacen(), fn ($query, $id) => $query->whereKey($id))->get(),
             'productos' => Productos::all(),
         ]);
     }

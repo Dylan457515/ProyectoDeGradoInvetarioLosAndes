@@ -2,7 +2,7 @@
 tittle="Detalle de Compra | Inventario"
 :breadcrumbs="[
     [
-        'name' => 'Dashboard',
+        'name' => 'Inicio',
         'href' => route('admin.dashboard'),
     ],
     [
@@ -13,6 +13,12 @@ tittle="Detalle de Compra | Inventario"
         'name' => 'Detalle',
     ]
 ]">
+    <x-slot name="action">
+        <div class="flex flex-wrap gap-2">
+            <x-enlace-auditoria documento="compras" :registro="$compra->id" />
+            <x-exportar-reportes :ruta="route('admin.reportes.compra', $compra)" />
+        </div>
+    </x-slot>
 
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div class="md:col-span-2">
@@ -90,7 +96,14 @@ tittle="Detalle de Compra | Inventario"
         <div>
             <x-wire-card title="Acciones">
                 <div class="space-y-3">
-                    <x-wire-button class="w-full" label="Imprimir PDF (Próximamente)" />
+                    @if (auth()->user()->can('registrar-compras') && auth()->user()->puedeOperarAlmacen($compra->almacen_id))
+                        @if (app(\App\Services\Modulos::class)->visible('reversiones'))
+                            <x-wire-button class="w-full" href="{{ route('admin.reversiones.show', ['tipo' => 'compras', 'id' => $compra->id]) }}" label="Devoluciones y anulaciones" />
+                        @endif
+                        @if ($compra->orden_compra_id && app(\App\Services\Modulos::class)->visible('ordenes'))
+                            <x-wire-button class="w-full" href="{{ route('admin.ordenes.show', $compra->orden_compra_id) }}" label="Ver orden de compra" />
+                        @endif
+                    @endif
                     <x-wire-button class="w-full" href="{{ route('admin.compras.index') }}" label="Volver al Listado" />
                 </div>
             </x-wire-card>

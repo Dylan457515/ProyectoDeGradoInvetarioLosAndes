@@ -29,7 +29,7 @@
                     <select wire:model.live="almacen_origen_id"
                         class="w-full text-xs rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 py-2 px-3 bg-white text-gray-800 font-medium">
                         <option value="">Seleccione sede origen...</option>
-                        @foreach($almacenes as $alm)
+                        @foreach($origenes as $alm)
                             <option value="{{ $alm->id }}">{{ $alm->nombre }}</option>
                         @endforeach
                     </select>

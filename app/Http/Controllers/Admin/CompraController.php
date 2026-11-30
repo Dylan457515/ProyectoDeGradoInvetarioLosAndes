@@ -23,6 +23,7 @@ class CompraController extends Controller
     // Detalle de compra
     public function show(Compras $compra)
     {
+        abort_if(auth()->user()->almacen_id && auth()->user()->almacen_id != $compra->almacen_id, 403);
         return view('admin.compras.show', compact('compra'));
     }
 }

@@ -2,7 +2,7 @@
 tittle="Transferencias entre Sucursales | Control"
 :breadcrumbs="[
     [
-        'name' => 'Dashboard',
+        'name' => 'Inicio',
         'href' => route('admin.dashboard'),
     ],
     [
@@ -22,17 +22,13 @@ tittle="Transferencias entre Sucursales | Control"
                 </div>
             </div>
 
+            @can('mover-inventario')
             <a href="{{ route('admin.transferencias.create') }}"
                 class="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition">
                 <i class="fa-solid fa-plus"></i> Nueva Transferencia
             </a>
+            @endcan
         </div>
-
-        @php
-            $transferencias = \App\Models\Transferencias::with(['AlmacenOrigen', 'AlmacenDestino'])
-                ->orderBy('id', 'desc')
-                ->paginate(15);
-        @endphp
 
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
             <div class="overflow-x-auto">
@@ -54,7 +50,7 @@ tittle="Transferencias entre Sucursales | Control"
                                     {{ \Carbon\Carbon::parse($trf->fecha)->format('d/m/Y H:i') }}
                                 </td>
                                 <td class="py-3 px-4 whitespace-nowrap font-bold text-blue-600">
-                                    {{ $trf->serie }}-{{ $trf->correlativo }}
+                                    <a class="underline" href="{{ route('admin.transferencias.show', $trf) }}">{{ $trf->serie }}-{{ $trf->correlativo }}</a>
                                 </td>
                                 <td class="py-3 px-4 whitespace-nowrap">
                                     <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">

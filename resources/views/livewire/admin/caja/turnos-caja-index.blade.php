@@ -22,7 +22,15 @@
         @endif
     </div>
 
-    <!-- Panel de Operación: Apertura o Cierre -->
+    <div class="rounded-xl border border-gray-200 bg-white p-4">
+        <label for="sede-caja" class="block text-sm font-semibold">Almacén de caja</label>
+        <select id="sede-caja" wire:model.live="almacen_id" class="mt-1 w-full max-w-xs rounded-md border-gray-300">
+            @foreach ($almacenes as $alm)
+                <option value="{{ $alm->id }}">{{ $alm->nombre }}</option>
+            @endforeach
+        </select>
+        @error('almacen_id') <p class="mt-1 text-sm text-red-800">{{ $message }}</p> @enderror
+    </div>
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         @if(!$turnoActivo)
             <!-- Formulario de Apertura -->
@@ -33,16 +41,6 @@
                 </div>
 
                 <form wire:submit.prevent="abrirTurno" class="space-y-4 text-xs">
-                    <div>
-                        <label class="block font-bold text-gray-700 mb-1">Sucursal / Sede</label>
-                        <select wire:model="almacen_id" required
-                            class="w-full text-xs rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 py-2 px-3 bg-gray-50 text-gray-800">
-                            @foreach($almacenes as $alm)
-                                <option value="{{ $alm->id }}">{{ $alm->nombre }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-
                     <div>
                         <label class="block font-bold text-gray-700 mb-1">Jornada / Turno</label>
                         <select wire:model="turno" required
@@ -55,9 +53,10 @@
 
                     <div>
                         <label class="block font-bold text-gray-700 mb-1">Monto Fondo Inicial (Bs.)</label>
-                        <input type="number" step="0.50" min="0" wire:model="monto_apertura" required
+                        <input type="number" step="0.01" min="0" wire:model="monto_apertura" required
                             class="w-full text-xs rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 py-2 px-3 bg-gray-50 text-gray-800 font-bold" />
                         <span class="text-[10px] text-gray-400">Efectivo para cambio inicial en caja chica.</span>
+                        @error('monto_apertura') <p class="text-red-800">{{ $message }}</p> @enderror
                     </div>
 
                     <button type="submit"
@@ -84,8 +83,8 @@
                         <span class="font-bold text-gray-800 font-mono">Bs. {{ number_format($turnoActivo->monto_apertura, 2) }}</span>
                     </div>
                     <div class="flex justify-between">
-                        <span class="text-gray-500">Ventas en Turno:</span>
-                        <span class="font-bold text-emerald-600 font-mono">+ Bs. {{ number_format($ventasTurnoActivo, 2) }}</span>
+                        <span class="text-gray-500">Ventas netas del turno</span>
+                        <span class="font-bold text-emerald-600 font-mono">Bs. {{ number_format($ventasTurnoActivo, 2) }}</span>
                     </div>
                     <div class="flex justify-between border-t border-gray-200 pt-2">
                         <span class="font-bold text-gray-700">Monto Esperado en Caja:</span>
@@ -95,13 +94,15 @@
                     </div>
                 </div>
 
+                @if ($puedeCerrarTurno)
                 <form wire:submit.prevent="cerrarTurno({{ $turnoActivo->id }})" class="space-y-4 text-xs">
                     <div>
                         <label class="block font-bold text-gray-700 mb-1">Efectivo Físico Contado (Bs.)</label>
-                        <input type="number" step="0.50" min="0" wire:model="monto_contado" required
+                        <input type="number" step="0.01" min="0" wire:model="monto_contado" required
                             placeholder="Ingrese dinero físico en caja..."
                             class="w-full text-xs rounded-lg border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 py-2 px-3 bg-white text-gray-800 font-bold text-sm" />
                         <span class="text-[10px] text-gray-400">Total billetes y monedas contados en gaveta.</span>
+                        @error('monto_contado') <p class="text-red-800">{{ $message }}</p> @enderror
                     </div>
 
                     <button type="submit"
@@ -109,6 +110,9 @@
                         <i class="fa-solid fa-lock"></i> Cuadrar y Cerrar Turno
                     </button>
                 </form>
+                @else
+                    <p class="text-xs text-gray-700">El cierre corresponde al cajero responsable o a gerencia.</p>
+                @endif
             </div>
         @endif
 

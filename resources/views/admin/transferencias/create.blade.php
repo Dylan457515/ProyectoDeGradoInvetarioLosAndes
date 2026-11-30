@@ -2,7 +2,7 @@
 tittle="Registrar Transferencia | Control"
 :breadcrumbs="[
     [
-        'name' => 'Dashboard',
+        'name' => 'Inicio',
         'href' => route('admin.dashboard'),
     ],
     [

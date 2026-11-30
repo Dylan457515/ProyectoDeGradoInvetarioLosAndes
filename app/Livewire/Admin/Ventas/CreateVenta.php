@@ -8,7 +8,9 @@ use App\Models\DetallesProducto;
 use App\Models\Inventarios;
 use App\Models\Productos;
 use App\Models\Clientes;
+use App\Services\Kardex;
 use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use WireUi\Traits\WireUiActions;
 
@@ -29,15 +31,20 @@ class CreateVenta extends Component
     public $producto_id;
     public $cantidad = 1;
     public $precio;
+    #[Locked]
     public $stock_disponible = 0;
 
     // Lista de items
+    #[Locked]
     public $items = [];
+    #[Locked]
     public $total = 0;
 
     public function mount()
     {
         $this->fecha = now()->format('Y-m-d');
+        $this->serie = \App\Models\ConfiguracionesSistema::obtener('ventas.serie_predeterminada', 'V001');
+        $this->almacen_id = auth()->user()->almacen_id;
     }
 
     public function updatedAlmacenId()
@@ -47,11 +54,8 @@ class CreateVenta extends Component
 
     public function updatedProductoId($value)
     {
-        if ($value) {
-            $producto = Productos::find($value);
-            $this->precio = $producto->precio;
-            $this->checkStock();
-        }
+        $this->precio = $value ? Productos::find($value)?->precio : null;
+        $this->checkStock();
     }
 
     public function checkStock()
@@ -62,7 +66,8 @@ class CreateVenta extends Component
                 ->orderBy('id', 'desc')
                 ->first();
             
-            $this->stock_disponible = $lastInventory ? $lastInventory->cantidad_balance : 0;
+            $reservado = collect($this->items)->where('producto_id', $this->producto_id)->sum('cantidad');
+            $this->stock_disponible = max(0, ($lastInventory?->cantidad_balance ?? 0) - $reservado);
         } else {
             $this->stock_disponible = 0;
         }
@@ -73,8 +78,8 @@ class CreateVenta extends Component
         $this->validate([
             'almacen_id' => 'required',
             'producto_id' => 'required|exists:productos,id',
-            'cantidad' => 'required|integer|min:1',
-            'precio' => 'required|numeric|min:0',
+            'cantidad' => 'required|integer|min:1|max:1000000',
+            'precio' => 'required|numeric|min:0|max:99999999.99|decimal:0,2',
         ]);
 
         $this->checkStock();
@@ -103,27 +108,34 @@ class CreateVenta extends Component
         unset($this->items[$index]);
         $this->items = array_values($this->items);
         $this->calculateTotal();
+        $this->checkStock();
     }
 
-    public function calculateTotal()
+    private function calculateTotal()
     {
         $this->total = array_sum(array_column($this->items, 'subtotal'));
     }
 
     public function save()
     {
+        \Illuminate\Support\Facades\Gate::authorize('registrar-ventas');
         $this->validate([
-            'tipo_comprobante' => 'required',
-            'serie' => 'required|string',
-            'correlativo' => 'required|integer',
-            'fecha' => 'required|date',
+            'tipo_comprobante' => 'required|in:1,2',
+            'serie' => 'required|string|max:30',
+            'correlativo' => 'required|integer|min:1|max:2147483647',
+            'fecha' => 'required|date|before_or_equal:today',
+            'observacion' => 'nullable|string|max:255',
             'cliente_id' => 'required|exists:clientes,id',
             'almacen_id' => 'required|exists:almacenes,id',
             'items' => 'required|array|min:1',
         ]);
 
+        abort_unless(! auth()->user()->almacen_id || auth()->user()->almacen_id == $this->almacen_id, 403);
         try {
             DB::beginTransaction();
+            Almacenes::lockForUpdate()->findOrFail($this->almacen_id);
+            $kardex = app(Kardex::class);
+            $kardex->bloquearProductos($this->items);
 
             $fechaCompleta = \Carbon\Carbon::parse($this->fecha)->setTimeFrom(now());
 
@@ -136,7 +148,6 @@ class CreateVenta extends Component
                 'almacen_id' => $this->almacen_id,
                 'total' => $this->total,
                 'observacion' => $this->observacion,
-                'cotizaciones_id' => 1,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
@@ -153,22 +164,18 @@ class CreateVenta extends Component
                 ]);
 
                 // Actualizar Kardex con CPP
-                $lastInventory = Inventarios::where('producto_id', $item['producto_id'])
-                    ->where('almacen_id', $this->almacen_id)
-                    ->orderBy('id', 'desc')
-                    ->first();
+                $lastInventory = $kardex->ultimo($item['producto_id'], $this->almacen_id, true);
 
                 $balanceAnterior = $lastInventory ? (float)$lastInventory->cantidad_balance : 0;
                 $totalBalanceAnterior = $lastInventory ? (float)$lastInventory->total_balance : 0;
-                $costoUnitarioInventario = $lastInventory && $lastInventory->costo_balance > 0 
-                    ? (float)$lastInventory->costo_balance 
-                    : (float)$item['precio'];
+                $costoUnitarioInventario = (float) ($lastInventory?->costo_balance ?? 0);
 
                 if ($balanceAnterior < (float)$item['cantidad']) {
-                    throw new \Exception("Stock insuficiente para el producto '{$item['nombre']}'. Disponible: {$balanceAnterior}");
+                    throw new \DomainException("Stock insuficiente para el producto '{$item['nombre']}'. Disponible: {$balanceAnterior}");
                 }
 
-                $totalSalidaContable = round($costoUnitarioInventario * (float)$item['cantidad'], 2);
+                $totalSalidaContable = $balanceAnterior === (float) $item['cantidad']
+                    ? $totalBalanceAnterior : min($totalBalanceAnterior, round($costoUnitarioInventario * (float) $item['cantidad'], 2));
                 $nuevaCantidadBalance = $balanceAnterior - (float)$item['cantidad'];
                 $nuevoTotalBalance = max(0, $totalBalanceAnterior - $totalSalidaContable);
                 $nuevoCostoBalance = $nuevaCantidadBalance > 0 
@@ -200,9 +207,12 @@ class CreateVenta extends Component
 
             return redirect()->route('admin.ventas.index');
 
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             DB::rollBack();
-            $this->notification()->error('Error', $e->getMessage());
+            if (! $e instanceof \DomainException) {
+                report($e);
+            }
+            $this->notification()->error('Error', $e instanceof \DomainException ? $e->getMessage() : 'No se pudo registrar la operación. Revise los datos e intente de nuevo.');
         }
     }
 
@@ -210,7 +220,7 @@ class CreateVenta extends Component
     {
         return view('livewire.admin.ventas.create-venta', [
             'clientes' => Clientes::all(),
-            'almacenes' => Almacenes::all(),
+            'almacenes' => Almacenes::when(auth()->user()->almacen_id, fn ($query, $id) => $query->whereKey($id))->get(),
             'productos' => Productos::all(),
         ]);
     }

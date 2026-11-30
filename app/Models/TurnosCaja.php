@@ -19,6 +19,8 @@ class TurnosCaja extends Model
         'estado',
         'abierto_en',
         'cerrado_en',
+        'venta_inicial_id',
+        'reversion_inicial_id',
     ];
 
     protected $casts = [

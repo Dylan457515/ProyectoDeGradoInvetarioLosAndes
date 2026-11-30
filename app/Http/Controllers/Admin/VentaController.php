@@ -4,7 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Ventas;
-use Illuminate\Http\Request;
+use App\Services\Marca;
+use BaconQrCode\Renderer\Image\SvgImageBackEnd;
+use BaconQrCode\Renderer\ImageRenderer;
+use BaconQrCode\Renderer\RendererStyle\RendererStyle;
+use BaconQrCode\Writer;
 
 class VentaController extends Controller
 {
@@ -23,12 +27,20 @@ class VentaController extends Controller
     // Detalle de una venta
     public function show(Ventas $venta)
     {
+        abort_if(auth()->user()->almacen_id && auth()->user()->almacen_id != $venta->almacen_id, 403);
         return view('admin.ventas.show', compact('venta'));
     }
 
     // Comprobante térmico para impresión con código QR
-    public function ticket(Ventas $venta)
+    public function ticket(Ventas $venta, Marca $marca)
     {
-        return view('admin.ventas.ticket', compact('venta'));
+        abort_if(auth()->user()->almacen_id && auth()->user()->almacen_id != $venta->almacen_id, 403);
+        $venta->load(['detalles.producto', 'cliente', 'Almacenes']);
+        $identidad = $marca->datos();
+        $svg = (new Writer(new ImageRenderer(new RendererStyle(110), new SvgImageBackEnd())))
+            ->writeString("Venta: {$venta->serie}-{$venta->correlativo} | Total: {$venta->total} | Fecha: {$venta->fecha}");
+        $qr = 'data:image/svg+xml;base64,'.base64_encode($svg);
+        $logo = $marca->visible('reportes');
+        return view('admin.ventas.ticket', compact('venta', 'identidad', 'logo', 'qr'));
     }
 }

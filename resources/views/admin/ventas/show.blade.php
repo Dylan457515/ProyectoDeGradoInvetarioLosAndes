@@ -2,7 +2,7 @@
 tittle="Detalle de Venta | Control"
 :breadcrumbs="[
     [
-        'name' => 'Dashboard',
+        'name' => 'Inicio',
         'href' => route('admin.dashboard'),
     ],
     [
@@ -14,6 +14,7 @@ tittle="Detalle de Venta | Control"
     ]
 ]">
 
+    <x-slot name="action"><x-enlace-auditoria documento="ventas" :registro="$venta->id" /></x-slot>
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div class="md:col-span-2">
             <x-wire-card title="Información de la Venta">
@@ -90,11 +91,16 @@ tittle="Detalle de Venta | Control"
         <div>
             <x-wire-card title="Acciones">
                 <div class="space-y-3">
+                    @if (app(\App\Services\Modulos::class)->visible('reportes'))
                     <a href="{{ route('admin.ventas.ticket', $venta->id) }}" target="_blank"
                         class="w-full inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition">
-                        <i class="fa-solid fa-receipt"></i> Ticket Térmico (80mm + QR)
+                        <i class="fa-solid fa-receipt"></i> Comprobante térmico
                     </a>
-                    <x-wire-button class="w-full" label="Imprimir Pantalla" onclick="window.print()" />
+                    @endif
+                    <x-exportar-reportes :ruta="route('admin.reportes.venta', $venta)" />
+                    @if (app(\App\Services\Modulos::class)->visible('reversiones') && auth()->user()->can('registrar-ventas') && auth()->user()->puedeOperarAlmacen($venta->almacen_id))
+                        <x-wire-button class="w-full" href="{{ route('admin.reversiones.show', ['tipo' => 'ventas', 'id' => $venta->id]) }}" label="Devoluciones y anulaciones" />
+                    @endif
                     <x-wire-button class="w-full" href="{{ route('admin.ventas.index') }}" label="Volver al Listado" />
                 </div>
             </x-wire-card>

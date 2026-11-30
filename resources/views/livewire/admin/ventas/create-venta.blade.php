@@ -43,12 +43,15 @@
                         <p class="text-xs mt-1 font-bold {{ $stock_disponible > 0 ? 'text-green-600' : 'text-red-600' }}">
                             Stock disponible: {{ $stock_disponible }} unidades
                         </p>
+                        @if ((int) $cantidad > $stock_disponible)
+                            <p role="alert" class="mt-1 font-semibold text-red-700">Stock insuficiente para esa cantidad.</p>
+                        @endif
                     @endif
                 </div>
-                <x-wire-input label="Cantidad" wire:model="cantidad" type="number" />
+                <x-wire-input label="Cantidad" wire:model.live.debounce.250ms="cantidad" type="number" min="1" />
                 <x-wire-input label="Precio Venta" wire:model="precio" type="number" step="0.01" />
                 <div class="md:col-span-4 flex justify-end mt-2">
-                    <x-wire-button wire:click="addItem" blue label="Añadir a la venta" />
+                    <x-wire-button wire:click="addItem" :disabled="!$producto_id || !$almacen_id || $cantidad < 1 || $cantidad > $stock_disponible" blue label="Añadir a la venta" />
                 </div>
             </div>
         </div>
@@ -101,7 +104,7 @@
 
         <div class="flex justify-end gap-2">
             <x-wire-button href="{{ route('admin.ventas.index') }}" label="Cancelar" />
-            <x-wire-button wire:click="save" green spinner="save" label="Finalizar Venta" />
+            <x-wire-button wire:click="save" :disabled="!$items || ($producto_id && $cantidad > $stock_disponible)" green spinner="save" label="Finalizar Venta" />
         </div>
     </x-wire-card>
 </div>

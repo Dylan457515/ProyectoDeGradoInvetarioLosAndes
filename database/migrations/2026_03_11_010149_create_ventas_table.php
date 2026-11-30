@@ -22,18 +22,18 @@ return new class extends Migration
 
             $table->timestamp('fecha');
 
-            $table->foreignId('cotizaciones_id')
+            $table->foreignId('cotizaciones_id')->nullable()
                 ->constrained('cotizaciones')
-                ->onDelete('cascade');
+                ->restrictOnDelete();
 
 
             $table->foreignId('cliente_id')
                 ->constrained('clientes')
-                ->onDelete('cascade');
+                ->restrictOnDelete();
 
             $table->foreignId('almacen_id')
                 ->constrained('almacenes')
-                ->onDelete('cascade');
+                ->restrictOnDelete();
 
             $table->decimal('total', 10, 2);
 
