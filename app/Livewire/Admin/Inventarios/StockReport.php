@@ -3,14 +3,17 @@
 namespace App\Livewire\Admin\Inventarios;
 
 use App\Models\Almacenes;
-use App\Models\Inventarios;
 use App\Models\Productos;
+use App\Services\Kardex;
 use Livewire\Component;
+use Livewire\Attributes\On;
 
 class StockReport extends Component
 {
-    public $almacen_id;
     public $search = '';
+
+    #[On('control-stock-cambio')]
+    public function actualizarStock(): void {}
 
     public function render()
     {
@@ -23,25 +26,14 @@ class StockReport extends Component
         }
 
         $productos = $query->get();
-        $almacenes = Almacenes::all();
+        $almacenId = auth()->user()->almacen_id ?? session('sucursal_activa_id');
+        $almacenes = Almacenes::when($almacenId, fn ($query) => $query->whereKey($almacenId))->get();
+        $saldos = app(Kardex::class)->existencias($almacenId)->get()->groupBy('producto_id');
 
         $reporte = [];
 
         foreach ($productos as $producto) {
-            $stockPorAlmacen = [];
-            $totalGeneral = 0;
-
-            foreach ($almacenes as $almacen) {
-                // Buscar el balance más reciente
-                $ultimoMovimiento = Inventarios::where('producto_id', $producto->id)
-                    ->where('almacen_id', $almacen->id)
-                    ->orderBy('id', 'desc')
-                    ->first();
-                
-                $cantidad = $ultimoMovimiento ? $ultimoMovimiento->cantidad_balance : 0;
-                $stockPorAlmacen[$almacen->id] = $cantidad;
-                $totalGeneral += $cantidad;
-            }
+            $stockPorAlmacen = $saldos->get($producto->id, collect())->pluck('cantidad', 'almacen_id');
 
             $reporte[] = [
                 'id' => $producto->id,
@@ -49,7 +41,8 @@ class StockReport extends Component
                 'sku' => $producto->sku,
                 'categoria' => $producto->Categorias->nombre ?? 'Sin categoría',
                 'existencias' => $stockPorAlmacen,
-                'total' => $totalGeneral
+                'total' => $stockPorAlmacen->sum(),
+                'minimo' => $producto->stock_minimo,
             ];
         }
 

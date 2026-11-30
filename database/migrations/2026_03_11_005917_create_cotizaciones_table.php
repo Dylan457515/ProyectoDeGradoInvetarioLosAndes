@@ -26,7 +26,7 @@ return new class extends Migration
 
             $table->foreignId('cliente_id')
                 ->constrained('clientes')
-                ->onDelete('cascade');
+                ->restrictOnDelete();
 
             $table->decimal('total', 10, 2);
 

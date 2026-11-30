@@ -24,7 +24,7 @@ return new class extends Migration
 
             $table->foreignId('almacen_id')
                 ->constrained('almacenes')
-                ->onDelete('cascade');
+                ->restrictOnDelete();
 
             $table->decimal('total', 10, 2);
 
@@ -33,7 +33,7 @@ return new class extends Migration
 
             $table->foreignId('razon_id')
                 ->constrained('razones')
-                ->onDelete('cascade');
+                ->restrictOnDelete();
 
 
             $table->timestamps();

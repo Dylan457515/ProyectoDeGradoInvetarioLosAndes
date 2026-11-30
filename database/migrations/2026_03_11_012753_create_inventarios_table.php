@@ -19,32 +19,32 @@ return new class extends Migration
 
             $table->integer('cantidad_entrada')
                 ->default(0);
-            $table->decimal('costo_entrada', 10, 2)
+            $table->decimal('costo_entrada', 12, 4)
                 ->default(0);
             $table->decimal('total_entrada', 10, 2)
                 ->default(0);
 
             $table->integer('cantidad_salida')
                 ->default(0);
-            $table->decimal('costo_salida', 10, 2)
+            $table->decimal('costo_salida', 12, 4)
                 ->default(0);
             $table->decimal('total_salida', 10, 2)
                 ->default(0);
 
             $table->integer('cantidad_balance')
                 ->default(0);
-            $table->decimal('costo_balance', 10, 2)
+            $table->decimal('costo_balance', 12, 4)
                 ->default(0);
             $table->decimal('total_balance', 10, 2)
                 ->default(0);
 
             $table->foreignId('producto_id')
                 ->constrained('productos')
-                ->onDelete('cascade');
+                ->restrictOnDelete();
 
             $table->foreignId('almacen_id')
                 ->constrained('almacenes')
-                ->onDelete('cascade');
+                ->restrictOnDelete();
             
             $table->morphs('inventariable');
             

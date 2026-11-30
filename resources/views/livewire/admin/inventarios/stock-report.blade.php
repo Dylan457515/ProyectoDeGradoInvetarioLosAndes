@@ -2,11 +2,9 @@
     <x-wire-card title="Existencias Actuales por Almacén">
         <div class="mb-6 flex flex-col md:flex-row gap-4 justify-between">
             <div class="w-full md:w-1/3">
-                <x-wire-input wire:model.live="search" placeholder="Buscar por nombre o SKU..." />
+                <x-wire-input wire:model.live="search" maxlength="100" placeholder="Buscar por nombre o SKU..." />
             </div>
-            <div class="text-sm text-gray-500 self-center">
-                Mostrando stock consolidado en tiempo real.
-            </div>
+            <x-exportar-reportes :ruta="route('admin.reportes.indice', 'existencias')" :filtros="['buscar' => $search]" />
         </div>
 
         <div class="overflow-x-auto border rounded-lg">
@@ -35,8 +33,11 @@
                             <td class="px-4 py-3 text-sm text-gray-500">{{ $item['sku'] }}</td>
                             @foreach($almacenes as $almacen)
                                 <td class="px-4 py-3 text-center border-x">
-                                    <span class="px-2 py-1 rounded-full text-xs font-black {{ $item['existencias'][$almacen->id] > 0 ? 'bg-blue-100 text-blue-800' : 'bg-red-100 text-red-800' }}">
-                                        {{ $item['existencias'][$almacen->id] }}
+                                    @php
+                                        $cantidad = $item['existencias']->get($almacen->id, 0);
+                                    @endphp
+                                    <span class="px-2 py-1 rounded-full text-xs font-black {{ $cantidad > $item['minimo'] ? 'bg-blue-100 text-blue-800' : 'bg-red-100 text-red-800' }}">
+                                        {{ $cantidad }}{{ $cantidad == 0 ? ' · Agotado' : ($cantidad <= $item['minimo'] ? ' · Bajo' : '') }}
                                     </span>
                                 </td>
                             @endforeach

@@ -26,13 +26,13 @@ class Inventarios extends Model
     //Relacion de uno a muchos inversa
     public function Productos()
     {
-        return $this->belongsTo(Productos::class);
+        return $this->belongsTo(Productos::class, 'producto_id');
     }
 
     //Relacion de uno a muchos inversa
     public function Almacenes()
     {
-        return $this->belongsTo(Almacenes::class);
+        return $this->belongsTo(Almacenes::class, 'almacen_id');
     }
 
     //Relacion polimorfica

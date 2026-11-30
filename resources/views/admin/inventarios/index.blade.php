@@ -2,7 +2,7 @@
 tittle="Stock Actual | Control"
 :breadcrumbs="[
     [
-        'name' => 'Dashboard',
+        'name' => 'Inicio',
         'href' => route('admin.dashboard'),
     ],
     [

@@ -16,7 +16,7 @@ return new class extends Migration
 
             $table->foreignId('producto_id')
                 ->constrained('productos')
-                ->onDelete('cascade');
+                ->restrictOnDelete();
 
             $table->morphs('detalles');
 
