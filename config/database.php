@@ -66,12 +66,11 @@ return [
 
         'auditoria' => [
             'driver' => 'mysql',
-            'host' => env('DB_HOST', '127.0.0.1'),
-            'port' => env('DB_PORT', '3306'),
-            'database' => env('DB_AUDITORIA_DATABASE', 'control_auditoria_db'),
-            'username' => env('DB_USERNAME', 'control_user'),
-            'password' => env('DB_PASSWORD', ''),
-            'unix_socket' => env('DB_SOCKET', ''),
+            'host' => env('DB_AUDITORIA_HOST', '127.0.0.1'),
+            'port' => env('DB_AUDITORIA_PORT', '3306'),
+            'database' => env('DB_AUDITORIA_DATABASE', 'control_auditoria'),
+            'username' => env('DB_AUDITORIA_USERNAME', 'aud_read'),
+            'password' => env('DB_AUDITORIA_PASSWORD', ''),
             'charset' => env('DB_CHARSET', 'utf8mb4'),
             'collation' => env('DB_COLLATION', 'utf8mb4_unicode_ci'),
             'prefix' => '',
@@ -79,6 +78,7 @@ return [
             'strict' => true,
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
+                PDO::ATTR_TIMEOUT => 3,
                 (PHP_VERSION_ID >= 80500 ? Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA) => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],
         ],

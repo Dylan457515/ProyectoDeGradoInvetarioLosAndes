@@ -13,8 +13,8 @@ return new class extends Migration
     {
         Schema::create('notificaciones', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('almacen_id')->nullable()->constrained('almacenes')->nullOnDelete();
-            $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignId('almacen_id')->nullable()->constrained('almacenes')->restrictOnDelete();
+            $table->foreignId('user_id')->nullable()->constrained('users')->restrictOnDelete();
             $table->enum('tipo_alerta', ['quiebre_stock', 'stock_minimo', 'discrepancia_arqueo', 'latencia_api'])->default('stock_minimo');
             $table->string('titulo', 150);
             $table->text('mensaje');

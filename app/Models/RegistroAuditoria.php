@@ -30,6 +30,17 @@ class RegistroAuditoria extends Model
         'created_at' => 'datetime',
     ];
 
+    protected function asDateTime($value)
+    {
+        return \Illuminate\Support\Carbon::parse($value, 'UTC');
+    }
+
+    protected function newRelatedInstance($class)
+    {
+        // La bitácora almacena las referencias, los catálogos viven en la base operativa.
+        return (new $class)->setConnection(config('database.default'));
+    }
+
     public function almacen()
     {
         return $this->belongsTo(Almacenes::class, 'almacen_id');
@@ -38,21 +49,5 @@ class RegistroAuditoria extends Model
     public function user()
     {
         return $this->belongsTo(User::class, 'user_id');
-    }
-
-    public static function registrar($evento, $modulo, $idRegistro = null, $anteriores = null, $nuevos = null, $almacenId = null)
-    {
-        return self::create([
-            'almacen_id' => $almacenId ?? (auth()->check() ? auth()->user()->almacen_id : null),
-            'user_id' => auth()->id(),
-            'tipo_evento' => $evento,
-            'modulo_afectado' => $modulo,
-            'id_registro_afectado' => $idRegistro,
-            'valores_anteriores' => $anteriores,
-            'valores_nuevos' => $nuevos,
-            'direccion_ip' => request()->ip(),
-            'agente_usuario' => request()->userAgent(),
-            'created_at' => now(),
-        ]);
     }
 }

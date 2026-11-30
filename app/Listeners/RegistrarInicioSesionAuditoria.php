@@ -2,7 +2,7 @@
 
 namespace App\Listeners;
 
-use App\Models\RegistroAuditoria;
+use App\Services\Auditoria;
 use Illuminate\Auth\Events\Login;
 
 class RegistrarInicioSesionAuditoria
@@ -14,7 +14,7 @@ class RegistrarInicioSesionAuditoria
     {
         $user = $event->user;
 
-        RegistroAuditoria::create([
+        app(Auditoria::class)->registrar([
             'almacen_id' => $user->almacen_id,
             'user_id' => $user->id,
             'tipo_evento' => 'login',
@@ -29,9 +29,6 @@ class RegistrarInicioSesionAuditoria
                 'sede_asignada' => $user->almacen ? $user->almacen->nombre : 'Vista Global Corporativa',
             ],
             'origen' => 'autenticacion_web',
-            'direccion_ip' => request()->ip() ?? '127.0.0.1',
-            'agente_usuario' => request()->userAgent() ?? 'Navegador Web',
-            'created_at' => now(),
         ]);
     }
 }

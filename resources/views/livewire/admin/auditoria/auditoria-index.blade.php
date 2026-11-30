@@ -1,203 +1,203 @@
-<div class="space-y-6">
-    <!-- Header y Filtros -->
-    <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm space-y-4">
-        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-                <div class="p-2.5 bg-blue-50 text-blue-600 rounded-lg border border-blue-100">
-                    <i class="fa-solid fa-clipboard-check fa-lg"></i>
-                </div>
-                <div>
-                    <h2 class="text-base font-bold text-gray-800">Bitácora de Auditoría Dual</h2>
-                    <p class="text-xs text-gray-500">Trazabilidad completa de operaciones con registro de valores previos y nuevos en formato JSON.</p>
-                </div>
+@php
+    use App\Services\ConsultaAuditoria;
+    use App\Services\HistorialAuditoria;
+@endphp
+
+<div class="space-y-5">
+    <section class="space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5" aria-labelledby="auditoria-titulo">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+                @if ($historial)
+                    <a href="{{ route('admin.auditoria.index') }}" class="text-sm font-medium text-blue-800 hover:underline">Volver a la bitácora</a>
+                @endif
+                <h1 id="auditoria-titulo" class="mt-1 text-xl font-semibold text-slate-900">{{ $historial['titulo'] ?? 'Bitácora de auditoría' }}</h1>
+                <p class="mt-1 text-sm text-slate-600">{{ $historial ? 'Historial del comprobante y sus movimientos relacionados.' : 'Consulta cambios, operaciones y eventos de acceso.' }} Hora de Bolivia (UTC−4).</p>
             </div>
-            <span class="text-xs font-semibold px-3 py-1 bg-gray-100 text-gray-700 rounded-full border border-gray-200">
-                Total eventos: {{ $registros->total() }}
-            </span>
+            <span class="rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-700">{{ number_format($registros->total(), 0, ',', '.') }} eventos</span>
         </div>
 
-        <!-- Filtros Grid -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 pt-2">
-            <div>
-                <label class="block text-xs font-semibold text-gray-600 mb-1">Buscar</label>
-                <input type="text" wire:model.live.debounce.300ms="search" placeholder="Usuario, IP o módulo..."
-                    class="w-full text-xs rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 py-1.5 px-3 bg-gray-50 text-gray-700" />
-            </div>
+        @if ($sinConexion)
+            <p role="alert" class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">La base de auditoría está temporalmente inaccesible. Los cambios nuevos quedan en espera de sincronización.</p>
+        @endif
+        @error('formato')
+            <p role="alert" class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{{ $message }}</p>
+        @enderror
 
-            <div>
-                <label class="block text-xs font-semibold text-gray-600 mb-1">Sucursal / Sede</label>
-                <select wire:model.live="sucursal_id"
-                    class="w-full text-xs rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 py-1.5 px-3 bg-gray-50 text-gray-700">
-                    <option value="">Todas las sedes</option>
-                    @foreach($sucursales as $suc)
-                        <option value="{{ $suc->id }}">{{ $suc->nombre }}</option>
+        <div class="flex flex-wrap items-center gap-2" aria-label="Eventos destacados">
+            @foreach (ConsultaAuditoria::ALERTAS as $valor => $texto)
+                <button type="button" wire:click="$set('tipo_evento', '{{ $tipo_evento === $valor ? '' : $valor }}')"
+                    aria-pressed="{{ $tipo_evento === $valor ? 'true' : 'false' }}"
+                    @class(['ajustes-boton', 'ajustes-boton--primario' => $tipo_evento === $valor])>{{ $texto }}</button>
+            @endforeach
+        </div>
+        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <label class="block min-w-0 text-sm font-medium text-slate-800">Buscar
+                <input type="search" wire:model.live.debounce.350ms="search" maxlength="100" placeholder="Usuario, IP o módulo"
+                    class="mt-1 block w-full min-w-0 rounded-lg border-slate-300 text-sm">
+            </label>
+            <label class="block min-w-0 text-sm font-medium text-slate-800">Usuario
+                <input type="search" wire:model.live.debounce.350ms="usuario" maxlength="100" placeholder="Nombre, correo o ID"
+                    class="mt-1 block w-full min-w-0 rounded-lg border-slate-300 text-sm">
+            </label>
+            <label class="block min-w-0 text-sm font-medium text-slate-800">Sucursal
+                <select wire:model.live="sucursal_id" class="mt-1 block w-full min-w-0 rounded-lg border-slate-300 text-sm">
+                    <option value="">Todas las sedes permitidas</option>
+                    @foreach ($sucursales as $sucursal)
+                        <option value="{{ $sucursal->id }}">{{ $sucursal->nombre }}</option>
                     @endforeach
                 </select>
-            </div>
-
-            <div>
-                <label class="block text-xs font-semibold text-gray-600 mb-1">Tipo de Evento</label>
-                <select wire:model.live="tipo_evento"
-                    class="w-full text-xs rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 py-1.5 px-3 bg-gray-50 text-gray-700">
+            </label>
+            <label class="block min-w-0 text-sm font-medium text-slate-800">Comprobante
+                <input wire:model.live.debounce.500ms="comprobante" maxlength="50" placeholder="Ej. SIM-V-123"
+                    class="mt-1 block w-full min-w-0 rounded-lg border-slate-300 text-sm">
+            </label>
+            <label class="block min-w-0 text-sm font-medium text-slate-800">Desde
+                <input type="date" wire:model.live="desde" class="mt-1 block w-full min-w-0 rounded-lg border-slate-300 text-sm">
+            </label>
+            <label class="block min-w-0 text-sm font-medium text-slate-800">Hasta
+                <input type="date" wire:model.live="hasta" class="mt-1 block w-full min-w-0 rounded-lg border-slate-300 text-sm">
+            </label>
+            <label class="block min-w-0 text-sm font-medium text-slate-800">Evento
+                <select wire:model.live="tipo_evento" class="mt-1 block w-full min-w-0 rounded-lg border-slate-300 text-sm">
                     <option value="">Todos los eventos</option>
-                    <option value="creacion">Creación</option>
-                    <option value="actualizacion">Actualización</option>
-                    <option value="eliminacion">Eliminación</option>
-                    <option value="login">Inicio de Sesión</option>
-                    <option value="ajuste_inventario">Ajuste de Inventario</option>
-                    <option value="bloqueo">Bloqueo de Seguridad</option>
+                    @foreach (ConsultaAuditoria::ALERTAS + ConsultaAuditoria::EVENTOS as $valor => $texto)
+                        <option value="{{ $valor }}">{{ $texto }}</option>
+                    @endforeach
                 </select>
-            </div>
-
-            <div>
-                <label class="block text-xs font-semibold text-gray-600 mb-1">Módulo</label>
-                <select wire:model.live="modulo"
-                    class="w-full text-xs rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 py-1.5 px-3 bg-gray-50 text-gray-700">
+            </label>
+            <label class="block min-w-0 text-sm font-medium text-slate-800">Módulo
+                <select wire:model.live="modulo" class="mt-1 block w-full min-w-0 rounded-lg border-slate-300 text-sm">
                     <option value="">Todos los módulos</option>
-                    <option value="ventas">Ventas</option>
-                    <option value="compras">Compras</option>
-                    <option value="inventarios">Inventarios / Kárdex</option>
-                    <option value="productos">Productos</option>
-                    <option value="parametros">Parámetros Zero-Code</option>
-                    <option value="usuarios">Usuarios y Roles</option>
+                    @foreach (ConsultaAuditoria::MODULOS as $valor => $texto)
+                        <option value="{{ $valor }}">{{ $texto }}</option>
+                    @endforeach
                 </select>
-            </div>
+            </label>
         </div>
-    </div>
+        @if ($erroresFiltros->isNotEmpty())
+            <ul role="alert" class="list-inside list-disc rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+                @foreach ($erroresFiltros->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        @endif
+        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
+            <button type="button" wire:click="limpiar" class="ajustes-boton">Limpiar filtros</button>
+            @if (!$sinConexion && $erroresFiltros->isEmpty())
+                <form data-confirmacion-sensible method="post" action="{{ route('admin.auditoria.exportar') }}" class="flex flex-wrap gap-2">
+                    @csrf
+                    @foreach ($filtros as $campo => $valor)
+                        @if (filled($valor))
+                            <input type="hidden" name="{{ $campo }}" value="{{ $valor }}">
+                        @endif
+                    @endforeach
+                    @if ($historial)
+                        <input type="hidden" name="documento" value="{{ $historial['tipo'] }}">
+                        <input type="hidden" name="registro" value="{{ $historial['id'] }}">
+                    @endif
+                    <button type="submit" name="formato" value="pdf" wire:loading.attr="disabled" class="ajustes-boton">PDF</button>
+                    <button type="submit" name="formato" value="xlsx" wire:loading.attr="disabled" class="ajustes-boton">Excel</button>
+                    <button type="submit" name="formato" value="imprimir" formtarget="_blank" wire:loading.attr="disabled" class="ajustes-boton">Imprimir</button>
+                </form>
+            @endif
+        </div>
+    </section>
 
-    <!-- Tabla de Registros -->
-    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs text-gray-600">
-                <thead class="bg-gray-50 text-gray-700 uppercase font-bold text-[11px] border-b border-gray-200">
+    <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm" aria-label="Eventos">
+        <div class="relative overflow-x-auto">
+            <table class="w-full text-left text-sm">
+                <thead class="border-b border-slate-200 bg-slate-50 text-slate-700">
                     <tr>
-                        <th class="py-3 px-4">Fecha / Hora</th>
-                        <th class="py-3 px-4">Usuario</th>
-                        <th class="py-3 px-4">Sede</th>
-                        <th class="py-3 px-4">Evento</th>
-                        <th class="py-3 px-4">Módulo</th>
-                        <th class="py-3 px-4">IP Cliente</th>
-                        <th class="py-3 px-4 text-center">Detalle JSON</th>
+                        @foreach (['Fecha y hora', 'Usuario', 'Sucursal', 'Evento', 'Módulo / Registro', 'IP', 'Acciones'] as $columna)
+                            <th scope="col" class="px-4 py-3 font-semibold">{{ $columna }}</th>
+                        @endforeach
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-gray-100 font-medium">
-                    @forelse($registros as $reg)
-                        <tr class="hover:bg-gray-50 transition">
-                            <td class="py-3 px-4 whitespace-nowrap text-gray-800">
-                                {{ $reg->created_at->format('d/m/Y H:i:s') }}
+                <tbody class="divide-y divide-slate-100">
+                    @forelse ($registros as $evento)
+                        @php($etiqueta = ConsultaAuditoria::etiquetaEvento($evento))
+                        <tr wire:key="evento-{{ $evento->id }}" class="hover:bg-slate-50">
+                            <td class="whitespace-nowrap px-4 py-3">
+                                <time datetime="{{ $evento->created_at->toAtomString() }}">{{ $evento->created_at->copy()->setTimezone(ConsultaAuditoria::ZONA)->format('d/m/Y H:i:s') }}</time>
                             </td>
-                            <td class="py-3 px-4 whitespace-nowrap">
-                                <span class="font-bold text-gray-800">{{ $reg->user ? $reg->user->name : 'Sistema / Tarea' }}</span>
-                                @if($reg->user)
-                                    <span class="block text-[10px] text-gray-400">{{ $reg->user->nombre_rol }}</span>
+                            <td class="px-4 py-3 font-medium">{{ $evento->user?->name ?? ($evento->user_id ? 'Usuario #'.$evento->user_id : 'Sistema') }}</td>
+                            <td class="px-4 py-3">{{ $evento->almacen?->nombre ?? ($evento->almacen_id ? 'Almacén #'.$evento->almacen_id : 'Global') }}</td>
+                            <td class="px-4 py-3">
+                                @php($destacado = in_array($etiqueta, ['Anulación', 'Cambio de permisos o acceso', 'Ajuste de inventario', 'Bloqueo de acceso', 'Intentos fallidos repetidos'], true) || in_array($evento->modulo_afectado, ['tokens_api', 'credenciales_integraciones'], true))
+                                <span @class(['inline-block rounded-md px-2 py-1 text-xs font-semibold', 'bg-amber-100 text-amber-900' => $destacado, 'bg-slate-100 text-slate-800' => !$destacado])>{{ $etiqueta }}</span>
+                            </td>
+                            <td class="px-4 py-3">
+                                {{ ConsultaAuditoria::MODULOS[$evento->modulo_afectado] ?? ConsultaAuditoria::etiqueta($evento->modulo_afectado) }}
+                                @if ($evento->id_registro_afectado)
+                                    <span class="block text-xs text-slate-600">#{{ $evento->id_registro_afectado }}</span>
                                 @endif
                             </td>
-                            <td class="py-3 px-4 whitespace-nowrap">
-                                {{ $reg->almacen ? $reg->almacen->nombre : 'Global / Corporativo' }}
-                            </td>
-                            <td class="py-3 px-4 whitespace-nowrap">
-                                @php
-                                    $colores = [
-                                        'creacion' => 'bg-green-50 text-green-700 border-green-200',
-                                        'actualizacion' => 'bg-blue-50 text-blue-700 border-blue-200',
-                                        'eliminacion' => 'bg-red-50 text-red-700 border-red-200',
-                                        'login' => 'bg-purple-50 text-purple-700 border-purple-200',
-                                        'ajuste_inventario' => 'bg-orange-50 text-orange-700 border-orange-200',
-                                        'bloqueo' => 'bg-rose-50 text-rose-700 border-rose-200',
-                                    ];
-                                @endphp
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border {{ $colores[$reg->tipo_evento] ?? 'bg-gray-50 text-gray-700 border-gray-200' }}">
-                                    {{ ucfirst(str_replace('_', ' ', $reg->tipo_evento)) }}
-                                </span>
-                            </td>
-                            <td class="py-3 px-4 whitespace-nowrap font-semibold text-gray-700">
-                                {{ ucfirst($reg->modulo_afectado) }}
-                                @if($reg->id_registro_afectado)
-                                    <span class="text-[10px] text-gray-400">#{{ $reg->id_registro_afectado }}</span>
-                                @endif
-                            </td>
-                            <td class="py-3 px-4 whitespace-nowrap text-gray-500 font-mono text-[11px]">
-                                {{ $reg->direccion_ip ?? '127.0.0.1' }}
-                            </td>
-                            <td class="py-3 px-4 whitespace-nowrap text-center">
-                                <button wire:click="verDetalle({{ $reg->id }})"
-                                    class="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-md border border-blue-200 transition">
-                                    <i class="fa-solid fa-code"></i> Inspeccionar
-                                </button>
+                            <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-600">{{ $evento->direccion_ip ?? '—' }}</td>
+                            <td class="px-4 py-3">
+                                <div class="flex flex-wrap gap-x-3 gap-y-1">
+                                    <button type="button" wire:click="verDetalle({{ $evento->id }})"
+                                        class="whitespace-nowrap font-semibold text-blue-800 hover:underline">Ver cambios</button>
+                                    @if (!$historial && $evento->id_registro_afectado && isset(HistorialAuditoria::DOCUMENTOS[$evento->modulo_afectado]))
+                                        <a href="{{ route('admin.auditoria.historial', [$evento->modulo_afectado, $evento->id_registro_afectado]) }}"
+                                            class="font-semibold text-blue-800 hover:underline">Historial</a>
+                                    @endif
+                                </div>
                             </td>
                         </tr>
                     @empty
-                        <tr>
-                            <td colspan="7" class="py-8 text-center text-gray-400 italic">
-                                No se encontraron eventos de auditoría con los filtros seleccionados.
-                            </td>
-                        </tr>
+                        <tr><td colspan="7" class="px-4 py-8 text-center text-slate-600">
+                            {{ $sinConexion ? 'Consulta no disponible.' : 'No hay eventos para los filtros seleccionados.' }}
+                        </td></tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
 
-        @if($registros->hasPages())
-            <div class="p-4 border-t border-gray-100">
-                {{ $registros->links() }}
+        @if ($registros->hasPages())
+            <div class="border-t border-slate-100 p-4">{{ $registros->links() }}</div>
+        @endif
+    </section>
+
+    <x-modal id="auditoria-detalle" wire:model.live="mostrarModal" :maxWidth="'2xl'" centrado etiqueta="auditoria-detalle-titulo">
+        @if ($detalle)
+            <div class="border-b border-slate-200 bg-slate-50 p-5">
+                <h2 id="auditoria-detalle-titulo" class="text-lg font-semibold text-slate-900">Cambios del evento #{{ $detalle->id }}</h2>
+                <p class="mt-1 text-sm text-slate-600">
+                    {{ ConsultaAuditoria::etiquetaEvento($detalle) }} · {{ ConsultaAuditoria::MODULOS[$detalle->modulo_afectado] ?? ConsultaAuditoria::etiqueta($detalle->modulo_afectado) }}
+                </p>
+            </div>
+            <div class="space-y-4 p-5">
+                <dl class="grid gap-3 rounded-lg bg-slate-50 p-3 text-sm sm:grid-cols-2">
+                    <div><dt class="text-slate-600">Fecha en Bolivia</dt><dd class="font-medium">{{ $detalle->created_at->copy()->setTimezone(ConsultaAuditoria::ZONA)->format('d/m/Y H:i:s') }}</dd></div>
+                    <div><dt class="text-slate-600">Usuario</dt><dd class="font-medium">{{ $detalle->user?->name ?? ($detalle->user_id ? 'Usuario #'.$detalle->user_id : 'Sistema') }}</dd></div>
+                    <div><dt class="text-slate-600">Sucursal</dt><dd class="font-medium">{{ $detalle->almacen?->nombre ?? ($detalle->almacen_id ? 'Almacén #'.$detalle->almacen_id : 'Global') }}</dd></div>
+                    <div><dt class="text-slate-600">Origen</dt><dd class="font-medium">{{ ConsultaAuditoria::etiqueta($detalle->origen) }}{{ $detalle->direccion_ip ? ' · '.$detalle->direccion_ip : '' }}</dd></div>
+                </dl>
+                @if ($cambios)
+                    <div class="relative overflow-x-auto rounded-lg border border-slate-200">
+                        <table class="w-full table-fixed text-left text-sm">
+                            <thead class="bg-slate-50 text-slate-700">
+                                <tr><th scope="col" class="p-3">Campo</th><th scope="col" class="p-3">Antes</th><th scope="col" class="p-3">Después</th></tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                @foreach ($cambios as [$campo, $antes, $despues])
+                                    <tr>
+                                        <th scope="row" class="break-words p-3 align-top font-semibold">{{ $campo }}</th>
+                                        <td class="break-words bg-rose-50/60 p-3 align-top text-slate-800">{{ $antes }}</td>
+                                        <td class="break-words bg-emerald-50/60 p-3 align-top text-slate-800">{{ $despues }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @else
+                    <p class="text-sm text-slate-600">Este evento no tiene cambios de campos visibles.</p>
+                @endif
+            </div>
+            <div class="flex justify-end border-t border-slate-200 px-5 py-3">
+                <button type="button" wire:click="cerrarModal" class="ajustes-boton">Cerrar</button>
             </div>
         @endif
-    </div>
-
-    <!-- Modal Detalle JSON -->
-    @if($mostrarModal && $registroSeleccionado)
-        <div class="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-gray-900/50 backdrop-blur-sm">
-            <div class="bg-white rounded-xl shadow-xl max-w-2xl w-full border border-gray-200 overflow-hidden">
-                <div class="p-4 bg-gray-50 border-b border-gray-200 flex items-center justify-between">
-                    <div>
-                        <h3 class="text-sm font-bold text-gray-800">
-                            Inspección de Registro de Auditoría #{{ $registroSeleccionado->id }}
-                        </h3>
-                        <p class="text-xs text-gray-500">
-                            Módulo: {{ ucfirst($registroSeleccionado->modulo_afectado) }} &bull; Evento: {{ ucfirst($registroSeleccionado->tipo_evento) }}
-                        </p>
-                    </div>
-                    <button wire:click="cerrarModal" class="text-gray-400 hover:text-gray-600 text-lg">&times;</button>
-                </div>
-
-                <div class="p-5 space-y-4 text-xs">
-                    <div class="grid grid-cols-2 gap-3 bg-gray-50 p-3 rounded-lg border border-gray-100">
-                        <div>
-                            <span class="text-gray-400 font-semibold block">Usuario Responsable:</span>
-                            <span class="font-bold text-gray-800">{{ $registroSeleccionado->user ? $registroSeleccionado->user->name : 'Sistema' }}</span>
-                        </div>
-                        <div>
-                            <span class="text-gray-400 font-semibold block">Sucursal:</span>
-                            <span class="font-bold text-gray-800">{{ $registroSeleccionado->almacen ? $registroSeleccionado->almacen->nombre : 'Global' }}</span>
-                        </div>
-                        <div>
-                            <span class="text-gray-400 font-semibold block">Dirección IP:</span>
-                            <span class="font-mono text-gray-700">{{ $registroSeleccionado->direccion_ip }}</span>
-                        </div>
-                        <div>
-                            <span class="text-gray-400 font-semibold block">Navegador / Cliente:</span>
-                            <span class="text-gray-700 truncate block">{{ $registroSeleccionado->agente_usuario ?? 'No disponible' }}</span>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Valores Anteriores (JSON)</label>
-                            <pre class="bg-gray-900 text-green-400 p-3 rounded-lg text-[11px] font-mono overflow-x-auto h-48">{{ json_encode($registroSeleccionado->valores_anteriores, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) ?: 'null' }}</pre>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Valores Nuevos (JSON)</label>
-                            <pre class="bg-gray-900 text-blue-400 p-3 rounded-lg text-[11px] font-mono overflow-x-auto h-48">{{ json_encode($registroSeleccionado->valores_nuevos, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) ?: 'null' }}</pre>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="p-3 bg-gray-50 border-t border-gray-200 flex justify-end">
-                    <button wire:click="cerrarModal" class="px-4 py-2 bg-gray-800 text-white font-bold text-xs rounded-lg hover:bg-gray-700 transition">
-                        Cerrar Inspección
-                    </button>
-                </div>
-            </div>
-        </div>
-    @endif
+    </x-modal>
 </div>
+
