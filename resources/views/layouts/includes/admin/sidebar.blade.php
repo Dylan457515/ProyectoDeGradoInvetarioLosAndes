@@ -60,6 +60,30 @@
             'href' => route('admin.ventas.index'),
             'active' => request()->routeIs('admin.ventas.*'),
         ],
+        [
+            'name' => 'Transferencias',
+            'icon' => 'fa-solid fa-truck-ramp-box',
+            'href' => route('admin.transferencias.index'),
+            'active' => request()->routeIs('admin.transferencias.*'),
+        ],
+        [
+            'name' => 'Arqueo y Caja',
+            'icon' => 'fa-solid fa-vault',
+            'href' => route('admin.caja.index'),
+            'active' => request()->routeIs('admin.caja.*'),
+        ],
+        [
+            'name' => 'Auditoría Dual',
+            'icon' => 'fa-solid fa-clipboard-check',
+            'href' => route('admin.auditoria.index'),
+            'active' => request()->routeIs('admin.auditoria.*'),
+        ],
+        [
+            'name' => 'Ajustes Zero-Code',
+            'icon' => 'fa-solid fa-sliders',
+            'href' => route('admin.configuracion.index'),
+            'active' => request()->routeIs('admin.configuracion.*'),
+        ],
         // [
         //     'header' => 'Administrar Pagina',
         // ],

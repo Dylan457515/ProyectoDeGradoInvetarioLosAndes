@@ -18,71 +18,151 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // 1. Create Admin User
-        User::factory()->create([
-            'name' => 'Admin User',
-            'email' => 'admin@gmail.com',
-            'password' => Hash::make('admin'),
-        ]);
+        // 1. Create Users for the 7 Roles
+        $commonPassword = Hash::make('admin');
+
+        User::updateOrCreate(
+            ['email' => 'admin@gmail.com'],
+            [
+                'name' => 'Super Administrador',
+                'password' => $commonPassword,
+                'rol' => User::ROLE_SUPER_ADMIN,
+                'activo' => true,
+            ]
+        );
+
+        User::updateOrCreate(
+            ['email' => 'gerente@gmail.com'],
+            [
+                'name' => 'Gerente Sucursal Senkata',
+                'password' => $commonPassword,
+                'rol' => User::ROLE_GERENTE,
+                'activo' => true,
+            ]
+        );
+
+        User::updateOrCreate(
+            ['email' => 'bodega@gmail.com'],
+            [
+                'name' => 'Encargado de Almacén',
+                'password' => $commonPassword,
+                'rol' => User::ROLE_BODEGUERO,
+                'activo' => true,
+            ]
+        );
+
+        User::updateOrCreate(
+            ['email' => 'vendedor@gmail.com'],
+            [
+                'name' => 'Vendedor de Mostrador',
+                'password' => $commonPassword,
+                'rol' => User::ROLE_VENDEDOR,
+                'activo' => true,
+            ]
+        );
+
+        User::updateOrCreate(
+            ['email' => 'comprador@gmail.com'],
+            [
+                'name' => 'Responsable de Adquisiciones',
+                'password' => $commonPassword,
+                'rol' => User::ROLE_COMPRADOR,
+                'activo' => true,
+            ]
+        );
+
+        User::updateOrCreate(
+            ['email' => 'auditor@gmail.com'],
+            [
+                'name' => 'Contador y Auditor',
+                'password' => $commonPassword,
+                'rol' => User::ROLE_AUDITOR,
+                'activo' => true,
+            ]
+        );
+
+        User::updateOrCreate(
+            ['email' => 'despacho@gmail.com'],
+            [
+                'name' => 'Operador Logístico / Despacho',
+                'password' => $commonPassword,
+                'rol' => User::ROLE_DESPACHADOR,
+                'activo' => true,
+            ]
+        );
 
         // 2. Create Categories
-        $catElectronica = Categorias::create(['nombre' => 'Electrónica', 'descripcion' => 'Dispositivos y gadgets']);
-        $catHogar = Categorias::create(['nombre' => 'Hogar', 'descripcion' => 'Artículos para el hogar']);
-        $catHerramientas = Categorias::create(['nombre' => 'Herramientas', 'descripcion' => 'Herramientas de construcción']);
+        $catElectronica = Categorias::firstOrCreate(['nombre' => 'Electrónica'], ['descripcion' => 'Dispositivos y gadgets']);
+        $catHogar = Categorias::firstOrCreate(['nombre' => 'Hogar'], ['descripcion' => 'Artículos para el hogar']);
+        $catHerramientas = Categorias::firstOrCreate(['nombre' => 'Herramientas'], ['descripcion' => 'Herramientas de construcción']);
 
         // 3. Create Almacenes (Sedes)
-        $almSenkata = Almacenes::create(['nombre' => 'Sede Senkata', 'ubicacion' => 'Av. 6 de Marzo, El Alto']);
-        $almCeja = Almacenes::create(['nombre' => 'Sede La Ceja', 'ubicacion' => 'Calle 2, El Alto']);
+        $almSenkata = Almacenes::firstOrCreate(['nombre' => 'Sede Senkata'], ['ubicacion' => 'Av. 6 de Marzo, El Alto']);
+        $almCeja = Almacenes::firstOrCreate(['nombre' => 'Sede La Ceja'], ['ubicacion' => 'Calle 2, El Alto']);
+
+        // Asignar almacén al gerente y bodeguero
+        User::where('email', 'gerente@gmail.com')->update(['almacen_id' => $almSenkata->id]);
+        User::where('email', 'bodega@gmail.com')->update(['almacen_id' => $almSenkata->id]);
 
         // 4. Create Identidades
-        $idCI = Identidades::create(['nombre' => 'CI']);
-        $idNIT = Identidades::create(['nombre' => 'NIT']);
+        $idCI = Identidades::firstOrCreate(['nombre' => 'CI']);
+        $idNIT = Identidades::firstOrCreate(['nombre' => 'NIT']);
 
         // 5. Create Providers
-        Proveedores::create([
-            'nombre' => 'Importadora Los Andes',
-            'identidad_id' => $idNIT->id,
-            'numero_documento' => '1020304050',
-            'email' => 'ventas@losandes.com',
-            'telefono' => '2284050',
-            'direccion' => 'Zona Industrial, La Paz'
-        ]);
+        Proveedores::firstOrCreate(
+            ['numero_documento' => '1020304050'],
+            [
+                'nombre' => 'Importadora Los Andes',
+                'identidad_id' => $idNIT->id,
+                'email' => 'ventas@losandes.com',
+                'telefono' => '2284050',
+                'direccion' => 'Zona Industrial, La Paz'
+            ]
+        );
 
-        Proveedores::create([
-            'nombre' => 'Distribuidora El Sol',
-            'identidad_id' => $idNIT->id,
-            'numero_documento' => '9988776655',
-            'email' => 'contacto@elsol.com',
-            'telefono' => '70612345',
-            'direccion' => 'Av. Montes, La Paz'
-        ]);
+        Proveedores::firstOrCreate(
+            ['numero_documento' => '9988776655'],
+            [
+                'nombre' => 'Distribuidora El Sol',
+                'identidad_id' => $idNIT->id,
+                'email' => 'contacto@elsol.com',
+                'telefono' => '70612345',
+                'direccion' => 'Av. Montes, La Paz'
+            ]
+        );
 
         // 6. Create Products
-        Productos::create([
-            'nombre' => 'Taladro Percutor Bosch',
-            'descripcion' => 'Taladro profesional 600W',
-            'sku' => 'TOOL-001',
-            'codigo_barras' => '7770001',
-            'precio' => 450.00,
-            'categoria_id' => $catHerramientas->id
-        ]);
+        Productos::firstOrCreate(
+            ['sku' => 'TOOL-001'],
+            [
+                'nombre' => 'Taladro Percutor Bosch',
+                'descripcion' => 'Taladro profesional 600W',
+                'codigo_barras' => '7770001',
+                'precio' => 450.00,
+                'categoria_id' => $catHerramientas->id
+            ]
+        );
 
-        Productos::create([
-            'nombre' => 'Amoladora DeWalt',
-            'descripcion' => 'Amoladora angular 4-1/2"',
-            'sku' => 'TOOL-002',
-            'codigo_barras' => '7770002',
-            'precio' => 380.00,
-            'categoria_id' => $catHerramientas->id
-        ]);
+        Productos::firstOrCreate(
+            ['sku' => 'TOOL-002'],
+            [
+                'nombre' => 'Amoladora DeWalt',
+                'descripcion' => 'Amoladora angular 4-1/2"',
+                'codigo_barras' => '7770002',
+                'precio' => 380.00,
+                'categoria_id' => $catHerramientas->id
+            ]
+        );
 
-        Productos::create([
-            'nombre' => 'Multímetro Digital',
-            'descripcion' => 'Multímetro básico para hogar',
-            'sku' => 'ELEC-001',
-            'codigo_barras' => '7771001',
-            'precio' => 85.00,
-            'categoria_id' => $catElectronica->id
-        ]);
+        Productos::firstOrCreate(
+            ['sku' => 'ELEC-001'],
+            [
+                'nombre' => 'Multímetro Digital',
+                'descripcion' => 'Multímetro básico para hogar',
+                'codigo_barras' => '7771001',
+                'precio' => 85.00,
+                'categoria_id' => $catElectronica->id
+            ]
+        );
     }
 }

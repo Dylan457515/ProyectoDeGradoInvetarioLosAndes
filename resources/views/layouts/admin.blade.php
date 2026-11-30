@@ -39,7 +39,7 @@
     @stack('css')
 </head>
 
-<body class="font-sans antialiased bg-gray-50">
+<body class="font-sans antialiased bg-gray-50 overflow-x-hidden min-h-screen">
 
 
     @include('layouts.includes.admin.navigation')
@@ -47,22 +47,22 @@
 
 
 
-    <div class="p-4 sm:ml-64">
+    <div class="p-3 sm:p-5 sm:ml-64 min-w-0 max-w-full overflow-x-hidden min-h-screen">
 
-        <div class="mt-14 flex items-center">
+        <div class="mt-14 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
 
             @include('layouts.includes.admin.breadcrumb')
 
             @isset($action)
-                <div class="ml-auto">
+                <div class="flex-shrink-0">
                     {{ $action }}
                 </div>
             @endisset
         </div>
 
-
-
-        {{ $slot }}
+        <main class="w-full max-w-full min-w-0">
+            {{ $slot }}
+        </main>
 
     </div>
 
