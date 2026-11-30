@@ -34,4 +34,3 @@ __pycache__/
 Homestead.json
 Homestead.yaml
 Thumbs.db
-!/database/triggers_auditoria.sql

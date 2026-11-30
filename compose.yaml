@@ -1,0 +1,190 @@
+name: control-los-andes
+
+x-app: &app
+  image: control-la-ceja:local
+  pull_policy: never
+  environment: &app-env
+    APP_NAME: ${APP_NAME:-Control}
+    APP_ENV: ${APP_ENV:-local}
+    APP_KEY: ${APP_KEY}
+    APP_DEBUG: ${APP_DEBUG:-false}
+    APP_URL: ${APP_URL:-http://localhost:8088}
+    APP_LOCALE: ${APP_LOCALE:-es}
+    APP_FALLBACK_LOCALE: ${APP_FALLBACK_LOCALE:-es}
+    CONTROL_DEMO: ${CONTROL_DEMO:-false}
+    CONTROL_REGISTRATION: ${CONTROL_REGISTRATION:-false}
+    CONTROL_DOMINIO_ACCESO: ${CONTROL_DOMINIO_ACCESO:-gmail.com}
+    CONTROL_HTTPS_OBLIGATORIO: ${CONTROL_HTTPS_OBLIGATORIO:-false}
+    CONTROL_PROXIES_CONFIABLES: ${CONTROL_PROXIES_CONFIABLES:-}
+    GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+    GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+    GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
+    CONTROL_PRONOSTICO_ML: ${CONTROL_PRONOSTICO_ML:-false}
+    CONTROL_CAPTCHA_SITE_KEY: ${CONTROL_CAPTCHA_SITE_KEY:-}
+    CONTROL_CAPTCHA_SECRET_KEY: ${CONTROL_CAPTCHA_SECRET_KEY:-}
+    CONTROL_CAPTCHA_HOSTNAME: ${CONTROL_CAPTCHA_HOSTNAME:-}
+    CONTROL_CAPTCHA_DESDE_FALLOS: ${CONTROL_CAPTCHA_DESDE_FALLOS:-1}
+    CONTROL_PRONOSTICO_HORA: ${CONTROL_PRONOSTICO_HORA:-03:00}
+    BROADCAST_CONNECTION: ${BROADCAST_CONNECTION:-reverb}
+    REVERB_APP_SECRET: ${REVERB_APP_SECRET:-}
+    REVERB_ALLOWED_ORIGIN: ${REVERB_ALLOWED_ORIGIN:-}
+    PULSE_ENABLED: ${PULSE_ENABLED:-true}
+    LOG_CHANNEL: ${LOG_CHANNEL:-stderr}
+    DB_CONNECTION: mysql
+    DB_HOST: db
+    DB_DATABASE: ${DB_DATABASE}
+    DB_USERNAME: ${DB_USERNAME}
+    DB_PASSWORD: ${DB_PASSWORD}
+    DB_AUDITORIA_HOST: db-auditoria
+    DB_AUDITORIA_DATABASE: ${DB_AUDITORIA_DATABASE}
+    DB_AUDITORIA_USERNAME: ${DB_AUDITORIA_USERNAME:-aud_read}
+    DB_AUDITORIA_PASSWORD: ${DB_AUDITORIA_PASSWORD}
+    SESSION_DRIVER: ${SESSION_DRIVER:-database}
+    SESSION_SECURE_COOKIE: ${SESSION_SECURE_COOKIE:-false}
+    CACHE_STORE: ${CACHE_STORE:-database}
+    QUEUE_CONNECTION: ${QUEUE_CONNECTION:-sync}
+    MAIL_MAILER: ${MAIL_MAILER:-log}
+  volumes:
+    - archivos:/var/www/html/storage/app
+
+services:
+  db:
+    image: mysql:8.0
+    ports:
+      - "127.0.0.1:3307:3306"
+    command: ["--log-bin-trust-function-creators=ON"]
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE}
+      MYSQL_USER: ${DB_USERNAME}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - inventario:/var/lib/mysql
+    restart: unless-stopped
+    healthcheck: &mysql-health
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -h 127.0.0.1 -u \"$$MYSQL_USER\" \"$$MYSQL_DATABASE\" -e 'SELECT 1'"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+      start_period: 35s
+
+  db-auditoria:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: ${DB_AUDITORIA_DATABASE}
+      MYSQL_USER: aud_sync
+      MYSQL_PASSWORD: ${AUDIT_SYNC_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${AUDIT_ROOT_PASSWORD}
+      AUDIT_READ_PASSWORD: ${DB_AUDITORIA_PASSWORD}
+    volumes:
+      - auditoria:/var/lib/mysql
+      - ./docker/audit-init.sh:/docker-entrypoint-initdb.d/10-audit.sh:ro
+    restart: unless-stopped
+    healthcheck:
+      <<: *mysql-health
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -h 127.0.0.1 -u \"$$MYSQL_USER\" \"$$MYSQL_DATABASE\" -e 'SELECT 1 FROM registro_auditoria LIMIT 1'"]
+
+  inicializar:
+    <<: *app
+    build: .
+    environment:
+      <<: *app-env
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-ControlDemo2026!}
+    command: ["sh", "-c", "php artisan migrate --force && php artisan control:demo"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    <<: *app
+    environment:
+      <<: *app-env
+      CONTROL_GEMINI_ENABLED: ${CONTROL_GEMINI_ENABLED:-false}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+    ports:
+      - "127.0.0.1:${CONTROL_PORT:-8088}:80"
+    depends_on:
+      inicializar:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1/up') === false ? 1 : 0);"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  auditor:
+    <<: *app
+    environment:
+      <<: *app-env
+      DB_AUDITORIA_USERNAME: aud_sync
+      DB_AUDITORIA_PASSWORD: ${AUDIT_SYNC_PASSWORD}
+    command: ["php", "artisan", "auditoria:sincronizar", "--continuo"]
+    depends_on:
+      inicializar:
+        condition: service_completed_successfully
+      db-auditoria:
+        condition: service_healthy
+    restart: unless-stopped
+
+  scheduler:
+    <<: *app
+    command: ["php", "artisan", "schedule:work"]
+    depends_on:
+      inicializar:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  reverb:
+    <<: *app
+    command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
+    depends_on:
+      inicializar:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 8080) ? 0 : 1);"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  worker:
+    <<: *app
+    command: ["php", "artisan", "queue:work", "database", "--queue=tiempo-real", "--sleep=1", "--tries=3", "--timeout=15"]
+    depends_on:
+      inicializar:
+        condition: service_completed_successfully
+      reverb:
+        condition: service_healthy
+    restart: unless-stopped
+
+  pruebas:
+    image: control-la-ceja:local
+    pull_policy: never
+    profiles: ["pruebas"]
+    network_mode: none
+    environment:
+      APP_ENV: testing
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ":memory:"
+      DB_HOST: 127.0.0.1
+      CONTROL_DEMO: "false"
+      PULSE_ENABLED: "false"
+    command: ["php", "artisan", "test", "--compact"]
+
+  modelos:
+    profiles: ["experimental"]
+    build: ./modelos
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/salud', timeout=3).close()"]
+      interval: 10s
+      timeout: 4s
+      retries: 10
+
+volumes:
+  archivos:
+  inventario:
+  auditoria:
