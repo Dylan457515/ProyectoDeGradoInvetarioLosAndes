@@ -15,8 +15,8 @@ return new class extends Migration
             $table->id();
             $table->string('nombre_evento', 100);
             $table->enum('tipo_factor', ['rango_meses', 'dia_semana', 'rango_fechas'])->default('rango_meses');
-            $table->foreignId('categoria_id')->nullable()->constrained('categorias')->nullOnDelete();
-            $table->foreignId('almacen_id')->nullable()->constrained('almacenes')->nullOnDelete();
+            $table->foreignId('categoria_id')->nullable()->constrained('categorias')->restrictOnDelete();
+            $table->foreignId('almacen_id')->nullable()->constrained('almacenes')->restrictOnDelete();
             $table->unsignedTinyInteger('mes_inicio')->nullable();
             $table->unsignedTinyInteger('mes_fin')->nullable();
             $table->json('dias_semana')->nullable();

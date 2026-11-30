@@ -8,14 +8,20 @@ use App\Models\Categorias;
 use App\Models\Compras;
 use App\Models\Productos;
 use App\Models\Proveedores;
+use App\Models\Reversion;
+use App\Models\Ventas;
 use App\Services\DemandaPredictorService;
+use App\Services\Kardex;
+use App\Services\Modulos;
+use App\Services\ReposicionInventario;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
     // Vista principal del dashboard
-    public function index(DemandaPredictorService $predictor)
+    public function index(DemandaPredictorService $predictor, Kardex $kardex, Modulos $modulos,
+        ReposicionInventario $reposicion)
     {
         $user = Auth::user();
         
@@ -33,24 +39,50 @@ class DashboardController extends Controller
             $ventasQuery->where('almacen_id', $sucursalId);
         }
 
+        $saldos = $kardex->existencias($sucursalId)->get();
+        $alertas = $saldos->filter(fn ($saldo) => $saldo->cantidad <= $saldo->stock_minimo)->sortBy('cantidad')->values();
+        $inicioMes = now()->startOfMonth();
+        $reversionesMes = Reversion::query()
+            ->when($sucursalId, fn ($query) => $query->where('almacen_id', $sucursalId))
+            ->whereBetween('created_at', [$inicioMes, now()])
+            ->selectRaw('documento_type, SUM(total) AS importe')
+            ->groupBy('documento_type')->pluck('importe', 'documento_type');
         $stats = [
             'productos' => Productos::count(),
             'categorias' => Categorias::count(),
             'proveedores' => Proveedores::count(),
-            'compras_total' => $comprasQuery->sum('total'),
-            'ventas_total' => $ventasQuery->sum('total'),
+            'compras_total' => $comprasQuery->whereBetween('fecha', [$inicioMes, now()])->sum('total') - $reversionesMes->get((new Compras)->getMorphClass(), 0),
+            'ventas_total' => $ventasQuery->whereBetween('fecha', [$inicioMes, now()])->sum('total') - $reversionesMes->get((new Ventas)->getMorphClass(), 0),
+            'valor_stock' => $saldos->sum('valor'),
         ];
+        $rotacion = DB::table('inventarios as i')->join('productos as p', 'p.id', '=', 'i.producto_id')
+            ->join('categorias as c', 'c.id', '=', 'p.categoria_id')
+            ->where('i.inventariable_type', (new Ventas)->getMorphClass())
+            ->where('i.created_at', '>=', now()->subDays(30))
+            ->when($sucursalId, fn ($query) => $query->where('i.almacen_id', $sucursalId))
+            ->selectRaw('c.nombre AS categoria, SUM(i.cantidad_salida) AS unidades')
+            ->groupBy('c.id', 'c.nombre')->orderByDesc('unidades')->get();
 
-        $recent_purchases_query = Compras::with(['Proveedores', 'Almacenes'])->orderBy('id', 'desc');
+        $recent_purchases_query = Compras::with(['Proveedores', 'Almacenes'])->orderByDesc('fecha')->orderByDesc('id');
         if ($sucursalId) {
             $recent_purchases_query->where('almacen_id', $sucursalId);
         }
         $recent_purchases = $recent_purchases_query->take(5)->get();
 
-        $ai_projections = $predictor->predecirDemandaProximosMeses($sucursalId);
-
         $sucursalActual = $sucursalId ? Almacenes::find($sucursalId) : null;
+        $puedeConsultarReposicion = $reposicion->disponible() && $user->can('consultar-reposicion');
+        $sugerencias = $puedeConsultarReposicion ? $reposicion->calcular($sucursalId) : collect();
+        $operativas = $sucursalActual ? $sugerencias->keyBy('id') : collect();
+        $ai_projections = array_map(function (array $serie) use ($operativas) {
+            $reposicion = $operativas->get($serie['id']);
+            $serie['reposicion'] = $reposicion ? array_intersect_key($reposicion, array_flip([
+                'stock', 'compras_pendientes', 'reposicion', 'dias_cobertura', 'fecha_agotamiento', 'meses',
+            ])) : null;
 
-        return view('admin.dashboard', compact('stats', 'recent_purchases', 'ai_projections', 'sucursalActual'));
+            return $serie;
+        }, $modulos->visible('pronostico') ? $predictor->pronosticoParaPanel($sucursalId) : []);
+        $totalRiesgos = $sugerencias->where('riesgo', true)->count();
+        return view('admin.dashboard', compact('stats', 'recent_purchases', 'ai_projections', 'sucursalActual',
+            'alertas', 'rotacion', 'modulos', 'puedeConsultarReposicion', 'totalRiesgos'));
     }
 }

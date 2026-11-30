@@ -13,9 +13,9 @@ return new class extends Migration
     {
         Schema::create('predicciones_demanda', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('almacen_id')->nullable()->constrained('almacenes')->nullOnDelete();
-            $table->foreignId('producto_id')->nullable()->constrained('productos')->nullOnDelete();
-            $table->foreignId('categoria_id')->nullable()->constrained('categorias')->nullOnDelete();
+            $table->foreignId('almacen_id')->nullable()->constrained('almacenes')->restrictOnDelete();
+            $table->foreignId('producto_id')->nullable()->constrained('productos')->restrictOnDelete();
+            $table->foreignId('categoria_id')->nullable()->constrained('categorias')->restrictOnDelete();
             $table->date('periodo')->index();
             $table->decimal('cantidad_proyectada', 12, 2);
             $table->decimal('limite_inferior', 12, 2)->nullable();

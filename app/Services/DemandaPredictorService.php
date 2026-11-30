@@ -4,161 +4,169 @@ namespace App\Services;
 
 use App\Models\FactoresEstacionales;
 use App\Models\Inventarios;
-use App\Models\PrediccionesDemanda;
 use App\Models\Productos;
-use Carbon\Carbon;
+use App\Models\Ventas;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class DemandaPredictorService
 {
-    public function predecirDemandaProximosMeses($sucursalId = null)
+    private const VERSION_CACHE = 'control:pronostico-version';
+
+    public function pronosticoParaPanel(?int $almacenId): array
     {
-        $proyecciones = [];
-        $topProductos = Productos::take(3)->get();
-        $aiUrl = env('AI_ENGINE_URL', 'http://ai-engine:8000');
-        $aiToken = env('AI_ENGINE_TOKEN', 'token_seguro_interno_control_2026');
-
-        // Obtener factores estacionales activos
-        $factoresActivos = FactoresEstacionales::where('estado', 'activo')->get();
-        $factoresDic = [];
-        foreach ($factoresActivos as $f) {
-            $factoresDic[$f->nombre_evento] = (float) $f->multiplicador_demanda;
-        }
-
-        $versionEjecucion = 'RUN-' . now()->format('Ymd-His');
-
-        foreach ($topProductos as $producto) {
-            $datosHistoricos = [];
-            $labels = [];
-
-            // Ventas de los últimos 6 meses
-            for ($i = 5; $i >= 0; $i--) {
-                $mes = Carbon::now()->subMonths($i);
-                $query = Inventarios::where('producto_id', $producto->id)
-                    ->whereNotNull('cantidad_salida')
-                    ->whereMonth('created_at', $mes->month)
-                    ->whereYear('created_at', $mes->year);
-
-                if ($sucursalId) {
-                    $query->where('almacen_id', $sucursalId);
-                }
-
-                $ventas = $query->sum('cantidad_salida');
-
-                $datosHistoricos[] = (float) $ventas;
-                $labels[] = $mes->translatedFormat('M Y');
-            }
-
-            // Etiquetas para los próximos 3 meses
-            $mesesProyectados = [];
-            for ($i = 1; $i <= 3; $i++) {
-                $mesProy = Carbon::now()->addMonths($i);
-                $labels[] = $mesProy->translatedFormat('M Y');
-                $mesesProyectados[] = $mesProy->startOfMonth()->toDateString();
-            }
-
-            // Consultar microservicio FastAPI AI-Engine
-            $proyeccion = [];
-            $limiteInf = [];
-            $limiteSup = [];
-            $modelo = 'Random Forest';
-            $mape = 12.4;
-
-            try {
-                $response = Http::timeout(4)
-                    ->withToken($aiToken)
-                    ->post("{$aiUrl}/prediccion/demanda", [
-                        'id_producto' => $producto->id,
-                        'historial_ventas' => $datosHistoricos,
-                        'factores_estacionales' => [
-                            'mes_1' => 1.05,
-                            'mes_2' => 1.08,
-                            'mes_3' => 1.12,
-                        ]
-                    ]);
-
-                if ($response->successful()) {
-                    $resultado = $response->json();
-                    $proyeccion = $resultado['proyeccion'] ?? [];
-                    $limiteInf = $resultado['limite_inferior'] ?? [];
-                    $limiteSup = $resultado['limite_superior'] ?? [];
-                    $mape = (float) ($resultado['mape_validacion'] ?? 12.4);
-                    if (!empty($resultado['modelo_utilizado'])) {
-                        $modelo = ucwords(str_replace('_', ' ', $resultado['modelo_utilizado']));
-                    }
-                }
-            } catch (\Exception $e) {
-                Log::warning("Fallo al conectar con AI Engine: " . $e->getMessage());
-            }
-
-            // Fallback si el microservicio no responde
-            if (empty($proyeccion)) {
-                $promedio = count($datosHistoricos) > 0 ? (array_sum($datosHistoricos) / count($datosHistoricos)) : 10;
-                $proyeccion = [
-                    round($promedio * 1.05, 2),
-                    round($promedio * 1.08, 2),
-                    round($promedio * 1.12, 2)
-                ];
-                $limiteInf = [round($proyeccion[0] * 0.9, 2), round($proyeccion[1] * 0.9, 2), round($proyeccion[2] * 0.9, 2)];
-                $limiteSup = [round($proyeccion[0] * 1.1, 2), round($proyeccion[1] * 1.1, 2), round($proyeccion[2] * 1.1, 2)];
-                $modelo = 'Promedio Móvil Ponderado';
-                $mape = 14.2;
-            }
-
-            // Persistir predicción en base de datos
-            foreach ($proyeccion as $index => $valorProy) {
-                if (isset($mesesProyectados[$index])) {
-                    PrediccionesDemanda::create([
-                        'almacen_id' => $sucursalId,
-                        'producto_id' => $producto->id,
-                        'categoria_id' => $producto->categoria_id,
-                        'periodo' => $mesesProyectados[$index],
-                        'cantidad_proyectada' => $valorProy,
-                        'limite_inferior' => $limiteInf[$index] ?? null,
-                        'limite_superior' => $limiteSup[$index] ?? null,
-                        'modelo_utilizado' => strtolower(str_replace(' ', '_', $modelo)),
-                        'mape_validacion' => $mape,
-                        'version_ejecucion' => $versionEjecucion,
-                    ]);
-                }
-            }
-
-            $proyecciones[] = [
-                'producto' => $producto->nombre,
-                'labels' => $labels,
-                'historico' => $datosHistoricos,
-                'proyeccion' => $proyeccion,
-                'limite_inferior' => $limiteInf,
-                'limite_superior' => $limiteSup,
-                'modelo' => $modelo,
-                'mape' => $mape,
-            ];
-        }
-
-        return $proyecciones;
+        return Cache::remember($this->claveCache($almacenId), now()->addHours(36),
+            fn () => $this->predecirDemandaProximosMeses($almacenId));
     }
 
-    public function consultarAsistente(string $pregunta, array $contexto = []): string
+    public function renovarPronostico(?int $almacenId): void
     {
-        $aiUrl = env('AI_ENGINE_URL', 'http://ai-engine:8000');
-        $aiToken = env('AI_ENGINE_TOKEN', 'token_seguro_interno_control_2026');
+        $clave = $this->claveCache($almacenId);
+        Cache::put($clave, $this->predecirDemandaProximosMeses($almacenId), now()->addHours(36));
+    }
 
-        try {
-            $response = Http::timeout(10)
-                ->withToken($aiToken)
-                ->post("{$aiUrl}/asistente/consultar", [
-                    'pregunta' => $pregunta,
-                    'contexto' => $contexto,
-                ]);
+    public static function invalidarCache(): void
+    {
+        Cache::forever(self::VERSION_CACHE, (string) Str::uuid());
+    }
 
-            if ($response->successful()) {
-                return $response->json()['respuesta'] ?? 'Sin respuesta disponible.';
+    private function claveCache(?int $almacenId): string
+    {
+        $mes = now()->startOfMonth();
+        $ultimo = Inventarios::where('inventariable_type', (new Ventas)->getMorphClass())
+            ->where('created_at', '<', $mes)
+            ->when($almacenId, fn ($query) => $query->where('almacen_id', $almacenId))->max('id');
+        return 'control:pronostico:v2:'.$mes->format('Ym').':'.($almacenId ?? 'todo').':'.($ultimo ?? 0)
+            .':'.Cache::get(self::VERSION_CACHE, 'inicial').':'.(int) config('control.pronostico_ml');
+    }
+
+    public function predecirDemandaProximosMeses(?int $almacenId = null): array
+    {
+        $corte = CarbonImmutable::now()->startOfMonth();
+        $inicio = $corte->subMonths(12);
+        $meses = array_map(fn ($i) => $inicio->addMonths($i), range(0, 15));
+        $periodo = (new Inventarios)->getConnection()->getDriverName() === 'sqlite'
+            ? "strftime('%Y-%m', created_at)" : "DATE_FORMAT(created_at, '%Y-%m')";
+        $ventas = Inventarios::query()
+            ->where('inventariable_type', (new Ventas)->getMorphClass())
+            ->where('created_at', '>=', $inicio)
+            ->where('created_at', '<', $corte)
+            ->when($almacenId, fn ($query) => $query->where('almacen_id', $almacenId))
+            ->selectRaw("producto_id, {$periodo} as periodo, SUM(cantidad_salida) as unidades")
+            ->groupBy('producto_id', 'periodo')->get()->groupBy('producto_id');
+        $labels = array_map(fn ($mes) => $mes->translatedFormat('M Y'), [...array_slice($meses, 0, 12), ...array_slice($meses, 13)]);
+        $factores = FactoresEstacionales::where('estado', 'activo')->get();
+
+        $proyecciones = Productos::orderBy('nombre')->get()->map(function (Productos $producto) use ($meses, $labels, $ventas, $factores, $almacenId) {
+            $serie = $ventas->get($producto->id, collect())->pluck('unidades', 'periodo');
+            $historial = [];
+            $coeficientes = [];
+            $aplicables = $factores->filter(fn ($factor) =>
+                ($factor->categoria_id === null || $factor->categoria_id === $producto->categoria_id) &&
+                ($factor->almacen_id === null || $factor->almacen_id === $almacenId)
+            );
+            foreach ($meses as $i => $mes) {
+                if ($i < 12) {
+                    $historial[] = (float) $serie->get($mes->format('Y-m'), 0);
+                }
+                $coeficientes[] = $this->factorMensual($mes, $aplicables);
             }
-        } catch (\Exception $e) {
-            Log::warning("Error en asistente IA: " . $e->getMessage());
+
+            $normalizados = array_map(fn ($unidades, $factor) => $unidades / $factor, $historial, array_slice($coeficientes, 0, 12));
+            $base = $this->promedioPonderado($normalizados);
+            $proyeccion = array_map(fn ($factor) => round($base * $factor, 2), array_slice($coeficientes, 13));
+            $errores = [];
+            for ($i = 9; $i < 12; $i++) {
+                if ($historial[$i] > 0) {
+                    $estimado = $this->promedioPonderado(array_slice($normalizados, 0, $i)) * $coeficientes[$i];
+                    $errores[] = abs($historial[$i] - $estimado) / $historial[$i] * 100;
+                }
+            }
+
+            return [
+                'id' => $producto->id,
+                'producto' => $producto->nombre,
+                'labels' => $labels,
+                'historico' => $historial,
+                'proyeccion' => $proyeccion,
+                'mes_actual' => round($base * $coeficientes[12], 2),
+                'meses_con_ventas' => count(array_filter($historial)),
+                'modelo' => 'Promedio ponderado estacional',
+                'mape' => count($errores) ? round(array_sum($errores) / count($errores), 2) : null,
+                'entrada_ml' => ['historial' => $normalizados, 'factores' => array_slice($coeficientes, 12)],
+            ];
+        });
+
+        if (config('control.pronostico_ml')) {
+            $proyecciones = $proyecciones->chunk(48)->flatMap(fn (Collection $grupo) => $this->agregarModelos($grupo));
         }
 
-        return 'El asistente de control de inventario de Comercial Los Andes se encuentra temporalmente en mantenimiento.';
+        return $proyecciones->map(function (array $serie) {
+            unset($serie['entrada_ml']);
+            return $serie;
+        })->values()->all();
+    }
+
+    private function agregarModelos(Collection $grupo): Collection
+    {
+        $datos = $grupo->pluck('entrada_ml')->all();
+        try {
+            $clave = 'control:pronostico-ml:'.hash('sha256', json_encode($datos, JSON_THROW_ON_ERROR));
+            $estimaciones = Cache::remember($clave, now()->addDay(), fn () =>
+                Http::connectTimeout(2)->timeout(12)->post('http://modelos:8000/pronostico', $datos)->throw()->json()
+            );
+        } catch (\Exception $error) {
+            report($error);
+            return $grupo;
+        }
+
+        return $grupo->values()->map(function ($serie, $i) use ($estimaciones) {
+            $serie['experimental'] = $estimaciones[$i] ?? null;
+            return $serie;
+        });
+    }
+
+    private function promedioPonderado(array $historial): float
+    {
+        $acumulado = 0;
+        $pesos = 0;
+        foreach ($historial as $i => $unidades) {
+            $acumulado += $unidades * ($i + 1);
+            $pesos += $i + 1;
+        }
+        return $acumulado / $pesos;
+    }
+
+    private function factorMensual(CarbonImmutable $mes, Collection $factores): float
+    {
+        $total = 0.0;
+        for ($i = 0; $i < $mes->daysInMonth; $i++) {
+            $dia = $mes->addDays($i);
+            $factorDia = 1.0;
+            foreach ($factores as $factor) {
+                $coincide = match ($factor->tipo_factor) {
+                    'rango_meses' => $this->enRango($dia->month, $factor->mes_inicio, $factor->mes_fin),
+                    'rango_fechas' => $this->enRango($dia->format('m-d'), $factor->fecha_inicio, $factor->fecha_fin),
+                    'dia_semana' => in_array($dia->isoWeekday(), $factor->dias_semana ?? [], false),
+                    default => false,
+                };
+                if ($coincide) {
+                    $factorDia *= max(0.1, $factor->multiplicador_demanda);
+                }
+            }
+            $total += $factorDia;
+        }
+        return $total / $mes->daysInMonth;
+    }
+
+    private function enRango(int|string $valor, int|string|null $inicio, int|string|null $fin): bool
+    {
+        if ($inicio === null || $fin === null) {
+            return false;
+        }
+        return $inicio <= $fin ? $valor >= $inicio && $valor <= $fin : $valor >= $inicio || $valor <= $fin;
     }
 }
