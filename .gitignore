@@ -22,9 +22,8 @@
 /respaldos/
 /.recuperacion-control-admin/
 /accesos-demo.local.txt
+/documentacion/
 /EVIDENCIAS_TESIS/
-/documentacion/.obsidian/
-/documentacion/informe/Informe-Control-revisado.docx
 *.sql
 *.sqlite
 *.sqlite3
