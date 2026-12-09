@@ -10,7 +10,9 @@ use App\Models\Productos;
 use App\Models\Proveedores;
 use Carbon\Carbon;
 use App\Services\Kardex;
+use App\Services\Comprobantes;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use WireUi\Traits\WireUiActions;
@@ -107,7 +109,7 @@ class CreateCompra extends Component
 
             $fechaCompleta = Carbon::parse($this->fecha)->setTimeFrom(now());
 
-            $compra = Compras::create([
+            $compra = Comprobantes::crear(fn () => Compras::create([
                 'tipo_comprobante' => $this->tipo_comprobante,
                 'serie' => $this->serie,
                 'correlativo' => $this->correlativo,
@@ -116,7 +118,7 @@ class CreateCompra extends Component
                 'almacen_id' => $this->almacen_id,
                 'total' => $this->total,
                 'observacion' => $this->observacion,
-            ]);
+            ]), 'Ya existe una compra con este comprobante del proveedor.');
 
             foreach ($this->items as $item) {
                 // Guardar detalles
@@ -166,6 +168,9 @@ class CreateCompra extends Component
 
             return redirect()->route('admin.compras.index');
 
+        } catch (ValidationException $e) {
+            DB::rollBack();
+            throw $e;
         } catch (\Throwable $e) {
             DB::rollBack();
             if (! $e instanceof \DomainException) {

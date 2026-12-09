@@ -7,11 +7,13 @@ use App\Models\DetallesProducto;
 use App\Models\Inventarios;
 use App\Models\Productos;
 use App\Services\Kardex;
+use App\Services\Comprobantes;
 use Livewire\Attributes\Locked;
 use App\Models\Transferencias;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 
 class CreateTransferencia extends Component
@@ -148,7 +150,7 @@ class CreateTransferencia extends Component
 
             $fechaCompleta = Carbon::parse($this->fecha)->setTimeFrom(now());
 
-            $transferencia = Transferencias::create([
+            $transferencia = Comprobantes::crear(fn () => Transferencias::create([
                 'tipo' => 1,
                 'serie' => $this->serie,
                 'correlativo' => $this->correlativo,
@@ -157,7 +159,7 @@ class CreateTransferencia extends Component
                 'observacion' => $this->observacion,
                 'almacen_origen_id' => $this->almacen_origen_id,
                 'almacen_destino_id' => $this->almacen_destino_id,
-            ]);
+            ]), 'Ya existe una transferencia con esta serie y correlativo.');
 
             foreach ($this->items as $item) {
                 // Guardar detalle
@@ -236,6 +238,9 @@ class CreateTransferencia extends Component
 
             return redirect()->route('admin.transferencias.index');
 
+        } catch (ValidationException $e) {
+            DB::rollBack();
+            throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
             $this->dispatch('swal', [

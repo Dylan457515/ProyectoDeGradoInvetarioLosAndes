@@ -8,6 +8,7 @@ use App\Models\OrdenesCompra;
 use App\Models\Productos;
 use App\Models\Proveedores;
 use App\Services\Kardex;
+use App\Services\Comprobantes;
 use App\Services\PlazosCompra;
 use App\Services\RedaccionOperativa;
 use Carbon\CarbonImmutable;
@@ -144,20 +145,14 @@ class OrdenCompraController
             if (!$recibidas) {
                 throw ValidationException::withMessages(['lineas' => 'Indica al menos una cantidad recibida.']);
             }
-            $duplicada = Compras::where('proveedor_id', $orden->proveedor_id)
-                ->where('tipo_comprobante', $datos['tipo_comprobante'])->where('serie', $datos['serie'])
-                ->where('correlativo', $datos['correlativo'])->exists();
-            if ($duplicada) {
-                throw ValidationException::withMessages(['correlativo' => 'Ya existe una compra con este comprobante del proveedor.']);
-            }
             $kardex->bloquearProductos($recibidas);
-            $compra = Compras::create([
+            $compra = Comprobantes::crear(fn () => Compras::create([
                 'tipo_comprobante' => $datos['tipo_comprobante'], 'serie' => $datos['serie'],
                 'correlativo' => $datos['correlativo'], 'fecha' => $datos['fecha'],
                 'orden_compra_id' => $orden->id, 'proveedor_id' => $orden->proveedor_id,
                 'almacen_id' => $orden->almacen_id, 'total' => $this->total($recibidas),
                 'observacion' => "Recepción de orden OC-{$orden->correlativo}",
-            ]);
+            ]), 'Ya existe una compra con este comprobante del proveedor.');
             foreach ($recibidas as $linea) {
                 $compra->detalles()->create([
                     'producto_id' => $linea['producto_id'], 'cantidad' => $linea['cantidad'],

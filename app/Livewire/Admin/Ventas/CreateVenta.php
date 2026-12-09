@@ -9,7 +9,9 @@ use App\Models\Inventarios;
 use App\Models\Productos;
 use App\Models\Clientes;
 use App\Services\Kardex;
+use App\Services\Comprobantes;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use WireUi\Traits\WireUiActions;
@@ -138,7 +140,7 @@ class CreateVenta extends Component
 
             $fechaCompleta = \Carbon\Carbon::parse($this->fecha)->setTimeFrom(now());
 
-            $ventaId = DB::table('ventas')->insertGetId([
+            $ventaId = Comprobantes::crear(fn () => DB::table('ventas')->insertGetId([
                 'tipo_comprobante' => $this->tipo_comprobante,
                 'serie' => $this->serie,
                 'correlativo' => $this->correlativo,
@@ -149,7 +151,7 @@ class CreateVenta extends Component
                 'observacion' => $this->observacion,
                 'created_at' => now(),
                 'updated_at' => now(),
-            ]);
+            ]), 'Ya existe una venta con este comprobante en el almacén.');
 
             foreach ($this->items as $item) {
                 // Guardar detalle
@@ -206,6 +208,9 @@ class CreateVenta extends Component
 
             return redirect()->route('admin.ventas.index');
 
+        } catch (ValidationException $e) {
+            DB::rollBack();
+            throw $e;
         } catch (\Throwable $e) {
             DB::rollBack();
             if (! $e instanceof \DomainException) {
