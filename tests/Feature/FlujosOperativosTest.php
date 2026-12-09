@@ -15,6 +15,7 @@ use App\Models\Inventarios;
 use App\Models\OrdenesCompra;
 use App\Models\Productos;
 use App\Models\Proveedores;
+use App\Models\Transferencias;
 use App\Models\TurnosCaja;
 use App\Models\User;
 use App\Models\Ventas;
@@ -158,6 +159,29 @@ class FlujosOperativosTest extends TestCase
             ->set('producto_id', $this->producto->id)->assertSet('stock_disponible', 3)
             ->set('cantidad', 4)->call('addItem')->assertCount('items', 1)
             ->call('removeItem', 0)->assertSet('stock_disponible', 10);
+    }
+
+    public function test_comprobante_de_transferencia_muestra_sus_productos_y_respeta_el_almacen(): void
+    {
+        $this->ponerStock(10);
+        $this->actingAs($this->usuario(User::ROLE_BODEGUERO));
+
+        Livewire::test(CreateTransferencia::class)
+            ->set('almacen_destino_id', $this->otraSede->id)
+            ->set('producto_id', $this->producto->id)->set('cantidad', 3)->call('addItem')
+            ->set('observacion', 'Reposición de prueba')->call('save')
+            ->assertHasNoErrors()->assertRedirect(route('admin.transferencias.index'));
+
+        $transferencia = Transferencias::sole();
+        $ruta = route('admin.transferencias.show', $transferencia);
+        $this->get($ruta)->assertOk()->assertSee('TRF-1')->assertSee('Sede Central')
+            ->assertSee('Otra Sede')->assertSee('Cuaderno')->assertSee('Reposición de prueba')->assertSee('Bs. 45.00');
+
+        $almacenAjeno = Almacenes::create(['nombre' => 'Tercera Sede', 'ubicacion' => 'El Alto']);
+        $usuarioAjeno = User::factory()->create([
+            'activo' => true, 'rol' => User::ROLE_BODEGUERO, 'almacen_id' => $almacenAjeno->id,
+        ]);
+        $this->actingAs($usuarioAjeno)->get($ruta)->assertForbidden();
     }
 
     public function test_anulacion_compra_conserva_original_y_no_se_puede_duplicar(): void

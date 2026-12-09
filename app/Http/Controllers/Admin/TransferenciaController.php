@@ -28,6 +28,9 @@ class TransferenciaController extends Controller
     {
         abort_unless($request->user()->puedeOperarAlmacen($transferencia->almacen_origen_id)
             || $request->user()->puedeOperarAlmacen($transferencia->almacen_destino_id), 403);
+
+        $transferencia->load(['AlmacenOrigen', 'AlmacenDestino', 'detalles.producto']);
+
         return view('admin.transferencias.show', compact('transferencia'));
     }
 }

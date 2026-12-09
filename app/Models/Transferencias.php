@@ -29,6 +29,11 @@ class Transferencias extends Model
         return $this->belongsTo(Almacenes::class, 'almacen_destino_id');
     }
 
+    public function detalles()
+    {
+        return $this->morphMany(DetallesProducto::class, 'detalles');
+    }
+
     //Relacion musho a muchos polimorfica
     public function productos()
     {
