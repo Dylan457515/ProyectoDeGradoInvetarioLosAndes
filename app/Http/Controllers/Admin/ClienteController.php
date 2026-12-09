@@ -2,12 +2,11 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Controllers\Controller;
 use App\Models\Clientes;
 use App\Models\Identidades;
 use Illuminate\Http\Request;
 
-class ClienteController extends Controller
+class ClienteController extends CatalogoController
 {
     // Listar clientes
     public function index()
@@ -70,7 +69,9 @@ class ClienteController extends Controller
     // Eliminar cliente
     public function destroy(Clientes $cliente)
     {
-        $cliente->delete();
+        if (!$this->eliminarRegistro($cliente)) {
+            return redirect()->route('admin.clientes.index');
+        }
 
         session()->flash('swal', [
             'icon' => 'success',

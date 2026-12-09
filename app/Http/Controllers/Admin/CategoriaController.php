@@ -2,12 +2,11 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Controllers\Controller;
 use App\Models\Categorias;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
-class CategoriaController extends Controller
+class CategoriaController extends CatalogoController
 {
     /**
      * Display a listing of the resource.
@@ -100,7 +99,9 @@ class CategoriaController extends Controller
             return redirect()->route('admin.categorias.index', $categoria);
         }
 
-        $categoria->delete();
+        if (!$this->eliminarRegistro($categoria)) {
+            return redirect()->route('admin.categorias.index');
+        }
 
         session()->flash('swal', [
             'icon' => 'success',

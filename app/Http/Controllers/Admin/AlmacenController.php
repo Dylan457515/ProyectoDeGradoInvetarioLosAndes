@@ -2,11 +2,10 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Controllers\Controller;
 use App\Models\Almacenes;
 use Illuminate\Http\Request;
 
-class AlmacenController extends Controller
+class AlmacenController extends CatalogoController
 {
     // Listar almacenes
     public function index()
@@ -78,7 +77,9 @@ class AlmacenController extends Controller
             return redirect()->route('admin.almacenes.index');
         }
 
-        $almacene->delete();
+        if (!$this->eliminarRegistro($almacene)) {
+            return redirect()->route('admin.almacenes.index');
+        }
 
         session()->flash('swal', [
             'icon' => 'success',

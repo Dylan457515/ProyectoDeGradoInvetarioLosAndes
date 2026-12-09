@@ -2,12 +2,11 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Controllers\Controller;
 use App\Models\Proveedores;
 use App\Models\Identidades;
 use Illuminate\Http\Request;
 
-class ProveedorController extends Controller
+class ProveedorController extends CatalogoController
 {
     public function index()
     {
@@ -70,7 +69,9 @@ class ProveedorController extends Controller
 
     public function destroy(Proveedores $proveedore)
     {
-        $proveedore->delete();
+        if (!$this->eliminarRegistro($proveedore)) {
+            return redirect()->route('admin.proveedores.index');
+        }
 
         session()->flash('swal', [
             'icon' => 'success',

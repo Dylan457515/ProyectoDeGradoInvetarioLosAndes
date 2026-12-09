@@ -2,11 +2,10 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Controllers\Controller;
 use App\Models\Identidades;
 use Illuminate\Http\Request;
 
-class IdentidadController extends Controller
+class IdentidadController extends CatalogoController
 {
     public function index()
     {
@@ -59,7 +58,9 @@ class IdentidadController extends Controller
 
     public function destroy(Identidades $identidade)
     {
-        $identidade->delete();
+        if (!$this->eliminarRegistro($identidade)) {
+            return redirect()->route('admin.identidades.index');
+        }
 
         session()->flash('swal', [
             'icon' => 'success',

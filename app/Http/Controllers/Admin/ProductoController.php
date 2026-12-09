@@ -2,13 +2,12 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Controllers\Controller;
 use App\Models\Productos;
 use App\Models\Categorias;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
-class ProductoController extends Controller
+class ProductoController extends CatalogoController
 {
     // Listar productos
     public function index()
@@ -94,7 +93,9 @@ class ProductoController extends Controller
             return redirect()->route('admin.productos.index');
         }
 
-        $producto->delete();
+        if (!$this->eliminarRegistro($producto)) {
+            return redirect()->route('admin.productos.index');
+        }
 
         session()->flash('swal', [
             'icon' => 'success',

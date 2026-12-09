@@ -41,7 +41,10 @@ class ModulosTest extends TestCase
         $this->get(route('admin.reportes.indice', ['reporte' => 'compras', 'formato' => 'pdf']))->assertForbidden();
         $this->get(route('admin.usuarios.index'))->assertOk();
         $this->artisan('control:pronostico')->expectsOutput('El pronóstico está desactivado en Ajustes.')->assertSuccessful();
-        $evento = DB::table('auditoria_pendiente')->where('modulo_afectado', 'configuraciones_sistema')->sole();
+        $evento = DB::table('auditoria_pendiente')
+            ->where('modulo_afectado', 'configuraciones_sistema')
+            ->whereNotNull('valores_nuevos->proveedores')
+            ->sole();
         $this->assertSame('oculto', json_decode($evento->valores_nuevos, true)['proveedores']);
 
         $this->post(route('admin.configuracion.modulos.restablecer'), ['confirmar' => '1'])->assertRedirect($ruta);
