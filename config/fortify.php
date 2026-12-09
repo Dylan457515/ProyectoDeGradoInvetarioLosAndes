@@ -101,7 +101,7 @@ return [
     |
     */
 
-    'middleware' => ['web', 'throttle:confirmacion-sensible'],
+    'middleware' => ['web', 'throttle:confirmacion-sensible', 'throttle:recuperacion'],
 
     /*
     |--------------------------------------------------------------------------

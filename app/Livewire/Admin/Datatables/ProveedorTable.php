@@ -35,6 +35,7 @@ class ProveedorTable extends DataTableComponent
             Column::make("Teléfono", "telefono")
                 ->searchable(),
             Column::make("Acciones")
+                ->hideIf(auth()->user()->cannot('gestionar-catalogos'))
                 ->label(function($row){
                     return view('admin.proveedores.actions', ['proveedore' => $row]);
                 })

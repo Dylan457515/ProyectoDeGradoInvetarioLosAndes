@@ -70,7 +70,7 @@ tittle="Inicio | Control Inventarios"
         </x-wire-card>
         @endif
 
-        @if ($modulos->visible('proveedores'))
+        @if ($modulos->visible('proveedores') && auth()->user()->can('consultar-compras'))
         <x-wire-card class="bg-purple-50 border-purple-200">
             <div class="flex items-center justify-between">
                 <div>
@@ -84,7 +84,7 @@ tittle="Inicio | Control Inventarios"
         </x-wire-card>
         @endif
 
-        @if ($modulos->visible('compras'))
+        @if ($mostrarCompras)
         <x-wire-card class="bg-orange-50 border-orange-200">
             <div class="flex items-center justify-between">
                 <div>
@@ -98,7 +98,7 @@ tittle="Inicio | Control Inventarios"
         </x-wire-card>
         @endif
 
-        @if ($modulos->visible('ventas'))
+        @if ($mostrarVentas)
         <x-wire-card class="bg-emerald-50 border-emerald-200">
             <div class="flex items-center justify-between">
                 <div>
@@ -115,8 +115,8 @@ tittle="Inicio | Control Inventarios"
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
         <!-- AI Projection Chart -->
-        @if ($modulos->visible('pronostico'))
-        <div class="{{ $modulos->visible('compras') ? 'lg:col-span-2' : 'lg:col-span-3' }}">
+        @if ($mostrarPronostico)
+        <div class="{{ $mostrarCompras ? 'lg:col-span-2' : 'lg:col-span-3' }}">
             <x-wire-card>
                 <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
                     <div>
@@ -156,8 +156,8 @@ tittle="Inicio | Control Inventarios"
         @endif
 
         <!-- Recent Purchases -->
-        @if ($modulos->visible('compras'))
-        <div class="{{ $modulos->visible('pronostico') ? '' : 'lg:col-span-3' }}">
+        @if ($mostrarCompras)
+        <div class="{{ $mostrarPronostico ? '' : 'lg:col-span-3' }}">
             <x-wire-card title="Compras Recientes">
                 <div class="space-y-4">
                     @forelse($recent_purchases as $compra)

@@ -2,9 +2,7 @@
 
 namespace App\Livewire\Admin;
 
-use App\Notifications\AvisoOperativo;
 use App\Services\AvisosOperativos;
-use App\Services\Modulos;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
@@ -37,12 +35,6 @@ class CampanaAvisos extends Component
 
     private function consulta()
     {
-        $usuario = auth()->user();
-        abort_unless($usuario?->activo && app(Modulos::class)->habilitado('avisos'), 403);
-        $almacen = $usuario->limiteAlmacen();
-
-        return $usuario->notifications()->where('type', AvisoOperativo::class)
-            ->whereIn('data->tipo', AvisosOperativos::tiposPara($usuario))
-            ->when($almacen, fn ($query) => $query->where('data->almacen_id', $almacen));
+        return AvisosOperativos::consultaPara(auth()->user());
     }
 }

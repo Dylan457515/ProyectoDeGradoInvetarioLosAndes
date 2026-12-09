@@ -47,15 +47,6 @@ class CreateCompra extends Component
         $this->almacen_id = auth()->user()->almacen_id;
     }
 
-    // Cargar precio al elegir producto
-    public function updatedProductoId($value)
-    {
-        if ($value) {
-            $producto = Productos::find($value);
-            $this->precio = $producto?->precio;
-        }
-    }
-
     // Agregar producto a la lista
     public function addItem()
     {

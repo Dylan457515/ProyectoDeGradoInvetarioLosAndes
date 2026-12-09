@@ -109,7 +109,7 @@ class FlujosOperativosTest extends TestCase
         $turno = TurnosCaja::firstOrFail();
         Livewire::test(CreateVenta::class)
             ->set('cliente_id', $this->cliente->id)->set('serie', 'QA')->set('correlativo', 1)
-            ->set('producto_id', $this->producto->id)->set('cantidad', 4)
+            ->set('producto_id', $this->producto->id)->set('cantidad', 4)->set('precio', $this->producto->precio)
             ->call('addItem')->call('save')->assertHasNoErrors()->assertRedirect(route('admin.ventas.index'));
         $venta = Ventas::firstOrFail();
         $ruta = route('admin.reversiones.show', ['tipo' => 'ventas', 'id' => $venta->id]);
@@ -144,6 +144,20 @@ class FlujosOperativosTest extends TestCase
         $this->actingAs($this->usuario(User::ROLE_VENDEDOR));
         Livewire::test(TurnosCajaIndex::class)->set('monto_contado', 100)->call('cerrarTurno', $turno->id)->assertForbidden();
         $this->assertSame('abierto', $turno->fresh()->estado);
+    }
+
+    public function test_transferencia_reserva_el_stock_de_las_lineas_ya_agregadas(): void
+    {
+        $this->ponerStock(10);
+        $this->actingAs($this->usuario(User::ROLE_BODEGUERO));
+
+        Livewire::test(CreateTransferencia::class)
+            ->set('almacen_destino_id', $this->otraSede->id)
+            ->set('producto_id', $this->producto->id)->set('cantidad', 7)->call('addItem')
+            ->assertCount('items', 1)
+            ->set('producto_id', $this->producto->id)->assertSet('stock_disponible', 3)
+            ->set('cantidad', 4)->call('addItem')->assertCount('items', 1)
+            ->call('removeItem', 0)->assertSet('stock_disponible', 10);
     }
 
     public function test_anulacion_compra_conserva_original_y_no_se_puede_duplicar(): void

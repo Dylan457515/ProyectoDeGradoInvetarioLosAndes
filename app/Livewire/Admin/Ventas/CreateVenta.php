@@ -52,9 +52,8 @@ class CreateVenta extends Component
         $this->checkStock();
     }
 
-    public function updatedProductoId($value)
+    public function updatedProductoId()
     {
-        $this->precio = $value ? Productos::find($value)?->precio : null;
         $this->checkStock();
     }
 

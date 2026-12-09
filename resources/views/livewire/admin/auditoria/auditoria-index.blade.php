@@ -3,7 +3,7 @@
     use App\Services\HistorialAuditoria;
 @endphp
 
-<div class="space-y-5">
+<div class="space-y-5" wire:poll.5s.visible="refrescar">
     <section class="space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5" aria-labelledby="auditoria-titulo">
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -13,7 +13,7 @@
                 <h1 id="auditoria-titulo" class="mt-1 text-xl font-semibold text-slate-900">{{ $historial['titulo'] ?? 'Bitácora de auditoría' }}</h1>
                 <p class="mt-1 text-sm text-slate-600">{{ $historial ? 'Historial del comprobante y sus movimientos relacionados.' : 'Consulta cambios, operaciones y eventos de acceso.' }} Hora de Bolivia (UTC−4).</p>
             </div>
-            <span class="rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-700">{{ number_format($registros->total(), 0, ',', '.') }} eventos</span>
+            <span class="rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-700">{{ number_format($registros->total(), 0, ',', '.') }} {{ $registros->total() === 1 ? 'evento' : 'eventos' }}</span>
         </div>
 
         @if ($sinConexion)

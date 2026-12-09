@@ -10,12 +10,14 @@ tittle="Identidades | Inventario"
     ]
 ]">
 
+    @can('gestionar-catalogos')
     <x-slot name="action">
         <x-wire-button href="{{ route('admin.identidades.create') }}" blue >
             Nuevo
         </x-wire-button>
 
     </x-slot>
+    @endcan
 
 @livewire('admin.datatables.identidad-table')
 

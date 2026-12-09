@@ -31,12 +31,13 @@
 
         <div class="bg-gray-50 p-4 rounded-lg mb-6 border border-gray-200">
             <h3 class="font-bold mb-4 text-gray-700">Agregar Productos</h3>
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end" x-data>
                 <div class="md:col-span-2">
-                    <x-wire-native-select label="Producto" wire:model.live="producto_id">
+                    <x-wire-native-select label="Producto" wire:model="producto_id"
+                        x-on:change="$wire.precio = $event.target.selectedOptions[0]?.dataset.precio ?? ''">
                         <option value="">Seleccione producto</option>
                         @foreach($productos as $prod)
-                            <option value="{{ $prod->id }}">{{ $prod->nombre }} (SKU: {{ $prod->sku }})</option>
+                            <option value="{{ $prod->id }}" data-precio="{{ $prod->precio }}">{{ $prod->nombre }} (SKU: {{ $prod->sku }})</option>
                         @endforeach
                     </x-wire-native-select>
                 </div>

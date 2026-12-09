@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Almacenes;
 use App\Models\Categorias;
+use App\Models\FactoresEstacionales;
 use App\Models\Productos;
 use App\Models\User;
 use App\Services\Ajustes;
@@ -78,5 +79,56 @@ class AdministracionControlTest extends TestCase
         $xlsx = $this->get($ruta('xlsx'))->assertOk()
             ->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         $this->assertStringStartsWith('PK', $xlsx->streamedContent());
+    }
+
+    public function test_solo_superadministracion_puede_abrir_y_modificar_ajustes_globales(): void
+    {
+        $factor = FactoresEstacionales::create(['nombre_evento' => 'Temporada QA', 'multiplicador_demanda' => 1.5]);
+        $valores = app(Ajustes::class)->valores();
+        $ruta = route('admin.configuracion.index');
+
+        foreach (array_diff(array_keys(User::roles()), [User::ROLE_SUPER_ADMIN]) as $rol) {
+            $this->actingAs(User::factory()->create(['rol' => $rol]))
+                ->withSession(['auth.password_confirmed_at' => now()->timestamp]);
+            $this->get($ruta)->assertForbidden();
+            $this->get(route('admin.configuracion.logo-original'))->assertForbidden();
+            $this->put(route('admin.configuracion.update'), [...$valores, 'nombre' => 'Cambio fuera del rol'])->assertForbidden();
+            $this->put(route('admin.configuracion.factor', $factor), ['multiplicador_demanda' => 2, 'estado' => 'activo'])
+                ->assertForbidden();
+            $this->get(route('admin.dashboard'))->assertOk()->assertDontSee('href="'.$ruta.'"', false);
+        }
+
+        $this->assertSame($valores['nombre'], app(Ajustes::class)->valores()['nombre']);
+        $this->assertSame(1.5, $factor->fresh()->multiplicador_demanda);
+
+        $this->actingAs(User::factory()->create(['rol' => User::ROLE_GERENTE]))
+            ->get(route('admin.categorias.create'))->assertOk();
+    }
+
+    public function test_menu_consultas_y_exportaciones_respetan_la_funcion_del_usuario(): void
+    {
+        $this->actingAs(User::factory()->create(['rol' => User::ROLE_VENDEDOR]));
+        $dashboard = $this->get(route('admin.dashboard'))->assertOk()
+            ->assertSee('Ventas netas del mes')->assertDontSee('Compras netas del mes');
+        foreach (['compras', 'proveedores', 'transferencias'] as $modulo) {
+            $ruta = route('admin.'.$modulo.'.index');
+            $dashboard->assertDontSee('href="'.$ruta.'"', false);
+            $this->get($ruta)->assertForbidden();
+        }
+        $this->get(route('admin.reportes.indice', ['reporte' => 'compras', 'formato' => 'imprimir']))->assertForbidden();
+        $this->get(route('admin.ventas.index'))->assertOk()->assertSee(route('admin.ventas.create'));
+        $this->get(route('admin.clientes.index'))->assertOk()->assertDontSee(route('admin.clientes.create'));
+
+        $this->actingAs(User::factory()->create(['rol' => User::ROLE_COMPRADOR]));
+        $this->get(route('admin.compras.index'))->assertOk()->assertSee(route('admin.compras.create'));
+        $this->get(route('admin.ventas.index'))->assertForbidden();
+        $this->get(route('admin.reportes.indice', ['reporte' => 'ventas', 'formato' => 'imprimir']))->assertForbidden();
+
+        $this->actingAs(User::factory()->create(['rol' => User::ROLE_AUDITOR]));
+        foreach (['compras', 'ventas', 'transferencias'] as $modulo) {
+            $this->get(route('admin.'.$modulo.'.index'))->assertOk()->assertDontSee(route('admin.'.$modulo.'.create'));
+            $this->get(route('admin.'.$modulo.'.create'))->assertForbidden();
+        }
+        $this->get(route('admin.reportes.indice', ['reporte' => 'ventas', 'formato' => 'imprimir']))->assertOk();
     }
 }

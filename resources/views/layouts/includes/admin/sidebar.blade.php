@@ -55,18 +55,21 @@
             'icon' => 'fa-solid fa-truck-field',
             'ruta' => 'admin.proveedores.index',
             'active' => request()->routeIs('admin.proveedores.*'),
+            'visible' => auth()->user()->can('consultar-compras'),
         ],
         [
             'name' => 'Clientes',
             'icon' => 'fa-solid fa-users',
             'ruta' => 'admin.clientes.index',
             'active' => request()->routeIs('admin.clientes.*'),
+            'visible' => auth()->user()->can('consultar-ventas'),
         ],
         [
             'name' => 'Compras',
             'icon' => 'fa-solid fa-cart-shopping',
             'ruta' => 'admin.compras.index',
             'active' => request()->routeIs('admin.compras.*'),
+            'visible' => auth()->user()->can('consultar-compras'),
         ],
         [
             'name' => 'Órdenes de compra',
@@ -80,12 +83,14 @@
             'icon' => 'fa-solid fa-cash-register',
             'ruta' => 'admin.ventas.index',
             'active' => request()->routeIs('admin.ventas.*'),
+            'visible' => auth()->user()->can('consultar-ventas'),
         ],
         [
             'name' => 'Transferencias',
             'icon' => 'fa-solid fa-truck-ramp-box',
             'ruta' => 'admin.transferencias.index',
             'active' => request()->routeIs('admin.transferencias.*'),
+            'visible' => auth()->user()->can('consultar-transferencias'),
         ],
         [
             'name' => 'Arqueo y Caja',
@@ -120,7 +125,7 @@
             'icon' => 'fa-solid fa-sliders',
             'ruta' => 'admin.configuracion.index',
             'active' => request()->routeIs('admin.configuracion.*'),
-            'visible' => auth()->user()->can('gestionar-catalogos'),
+            'visible' => auth()->user()->can('administrar-ajustes'),
         ],
         // [
         //     'header' => 'Administrar Pagina',

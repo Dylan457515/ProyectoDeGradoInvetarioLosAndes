@@ -8,12 +8,13 @@
     if (app(\App\Services\Modulos::class)->visible('pronostico')) {
         $secciones[] = ['estacionalidad', 'Estacionalidad', 'chart-bar'];
     }
-    if (auth()->user()->can('administrar-usuarios')) {
+    if (auth()->user()->can('administrar-ajustes')) {
         $secciones[] = [null, 'Módulos', 'squares-2x2'];
         $secciones[] = ['seguridad', 'Seguridad', 'shield-check'];
         $secciones[] = ['credenciales', 'Claves API y permisos', 'key'];
+        $secciones[] = ['correo', 'Correo saliente', 'envelope'];
     }
-    $paginas = ['' => 'admin.configuracion.modulos.index', 'credenciales' => 'admin.configuracion.credenciales.index'];
+    $paginas = ['' => 'admin.configuracion.modulos.index', 'credenciales' => 'admin.configuracion.credenciales.index', 'correo' => 'admin.configuracion.correo.index'];
 @endphp
 
 <nav class="ajustes-navegacion mb-5" aria-label="Secciones de ajustes">
@@ -21,7 +22,7 @@
         @php($ruta = $paginas[$seccion ?? ''] ?? null)
         <a class="ajustes-boton ajustes-boton--navegacion"
             href="{{ $ruta ? route($ruta) : ($paginaGeneral ? '' : route('admin.configuracion.index')).'#'.$seccion }}"
-            @if ($ruta === 'admin.configuracion.credenciales.index') data-confirmacion-sensible @endif
+            @if (in_array($seccion, ['credenciales', 'correo'], true)) data-confirmacion-sensible @endif
             @if ($paginaGeneral && !$ruta) data-ajustes-seccion="{{ $seccion }}" @endif
             @if ($paginaGeneral && $seccion === 'identidad') aria-current="location"
             @elseif ($ruta && request()->routeIs($ruta)) aria-current="page" @endif>

@@ -61,6 +61,20 @@ class AuditoriaConsultaTest extends TestCase
             ->assertDontSee('valor-reservado')->assertDontSee('otro-valor-reservado');
     }
 
+    public function test_el_refresco_muestra_eventos_nuevos_y_respeta_el_filtro_y_el_detalle_abierto(): void
+    {
+        $this->actingAs(User::factory()->create(['rol' => User::ROLE_AUDITOR]));
+        $this->evento('ventas', 41, despues: ['correlativo' => 41]);
+        $bitacora = Livewire::test(AuditoriaIndex::class)->set('modulo', 'ventas')->assertSee('1 evento');
+
+        $this->evento('ventas', 42, despues: ['correlativo' => 42]);
+        $this->evento('compras', 47, despues: ['correlativo' => 47]);
+        $bitacora->call('refrescar')->assertSee('2 eventos')->assertSee('#42')->assertDontSee('#47');
+
+        $bitacora->call('verDetalle', 1)->call('refrescar')->assertSet('mostrarModal', true)
+            ->assertSet('registroId', 1)->assertSee('Cambios del evento #1');
+    }
+
     public function test_el_historial_y_la_exportacion_comparten_el_alcance_del_almacen(): void
     {
         $sede = Almacenes::create(['nombre' => 'Sede QA', 'ubicacion' => 'El Alto']);

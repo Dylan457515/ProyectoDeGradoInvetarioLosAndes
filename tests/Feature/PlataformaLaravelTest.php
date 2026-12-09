@@ -7,6 +7,7 @@ use App\Models\Almacenes;
 use App\Models\Categorias;
 use App\Models\Productos;
 use App\Models\User;
+use App\Notifications\AvisoOperativo;
 use App\Services\AvisosOperativos;
 use App\Services\DemandaPredictorService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -90,6 +91,31 @@ class PlataformaLaravelTest extends TestCase
         $this->withToken($vencido->plainTextToken)->getJson('/api/v1/almacenes')->assertUnauthorized();
     }
 
+    public function test_la_campana_de_pantallas_protegidas_consulta_y_marca_solo_avisos_permitidos(): void
+    {
+        $admin = User::factory()->create(['rol' => User::ROLE_SUPER_ADMIN]);
+        $otro = $this->operador(User::ROLE_VENDEDOR);
+        $destino = route('admin.inventarios.index', absolute: false);
+        $datos = ['tipo' => 'stock', 'almacen_id' => $this->sede->id, 'titulo' => 'Aviso visible QA',
+            'mensaje' => 'Existencias para revisar', 'ruta' => $destino];
+        $admin->notify(new AvisoOperativo($datos));
+        $admin->notify(new AvisoOperativo([...$datos, 'titulo' => 'Segundo aviso QA']));
+        $otro->notify(new AvisoOperativo([...$datos, 'titulo' => 'Aviso de otro usuario']));
+        $ajustes = route('admin.configuracion.correo.index');
+        $aviso = $admin->unreadNotifications()->firstOrFail();
+        $privado = $otro->unreadNotifications()->sole();
+
+        $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => now()->timestamp]);
+        $this->get($ajustes)->assertOk()->assertSee('data-campana-segura', false)->assertSee('Aviso visible QA')
+            ->assertDontSee('Aviso de otro usuario');
+        $this->post(route('admin.avisos.abrir', $privado->id))->assertNotFound();
+        $this->post(route('admin.avisos.abrir', $aviso->id))->assertRedirect($destino);
+        $this->assertSame(1, $admin->unreadNotifications()->count());
+        $this->postJson(route('admin.avisos.leer-todos'))->assertNoContent();
+        $this->assertSame(0, $admin->unreadNotifications()->count());
+        $this->assertSame(1, $otro->unreadNotifications()->count());
+    }
+
     public function test_integraciones_requieren_confirmacion_y_no_guardan_la_clave_en_auditoria(): void
     {
         $gerente = $this->operador(User::ROLE_GERENTE);
@@ -97,7 +123,8 @@ class PlataformaLaravelTest extends TestCase
         $datos = ['nombre' => 'Inventario móvil QA', 'dias' => '7', 'conteos' => '1'];
         $this->post(route('admin.integraciones.store'), $datos)->assertRedirect(route('password.confirm'));
         $respuesta = $this->withSession(['auth.password_confirmed_at' => now()->timestamp])
-            ->post(route('admin.integraciones.store'), $datos)->assertCreated()->assertSee('Token creado');
+            ->post(route('admin.integraciones.store'), $datos)->assertCreated()->assertSee('Token creado')
+            ->assertSee('data-menu-cuenta', false)->assertHeader('Cache-Control', 'no-store, private');
         preg_match('/value="([0-9]+\|[A-Za-z0-9]+)"/', $respuesta->getContent(), $coincidencias);
         $this->assertNotEmpty($coincidencias[1]);
         $auditoria = DB::table('auditoria_pendiente')->where('modulo_afectado', 'tokens_api')->sole();

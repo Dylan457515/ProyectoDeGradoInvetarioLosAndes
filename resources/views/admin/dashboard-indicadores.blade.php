@@ -14,7 +14,7 @@
         </ul>
     </x-wire-card>
     @endif
-    @if ($modulos->visible('ventas'))
+    @if ($mostrarVentas)
     <x-wire-card title="Rotación por categoría">
         <p class="text-sm text-gray-600 mb-3">Unidades vendidas en los últimos 30 días</p>
         <ul class="divide-y divide-gray-100">
@@ -28,7 +28,7 @@
     @endif
 </div>
 
-@if ($modulos->visible('pronostico'))
+@if ($mostrarPronostico)
 @push('js')
 <script>
     document.addEventListener('DOMContentLoaded', () => {

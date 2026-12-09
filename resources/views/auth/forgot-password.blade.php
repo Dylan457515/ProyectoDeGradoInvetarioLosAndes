@@ -1,34 +1,22 @@
-<x-guest-layout>
-    <x-authentication-card>
-        <x-slot name="logo">
-            <x-authentication-card-logo />
-        </x-slot>
+<x-pantalla-acceso titulo="Recuperar contraseña">
+    <p class="mb-6 text-sm leading-relaxed text-slate-600">Escribe el correo registrado en Control. Si la cuenta está habilitada, recibirás un enlace para crear una contraseña nueva.</p>
 
-        <div class="mb-4 text-sm text-gray-600">
-            {{ __('Forgot your password? No problem. Just let us know your email address and we will email you a password reset link that will allow you to choose a new one.') }}
+    @session('status')
+        <p class="mb-5 rounded-lg bg-blue-50 p-3 text-sm text-blue-900" role="status">{{ $value }}</p>
+    @endsession
+
+    <x-validation-errors class="mb-4" />
+
+    <form method="post" action="{{ route('password.email') }}" class="space-y-5">
+        @csrf
+        <div>
+            <x-label for="email" value="Correo electrónico" />
+            <x-input id="email" class="mt-1 block h-11 w-full" type="email" name="email" :value="old('email')"
+                required autofocus autocomplete="email" />
         </div>
-
-        @session('status')
-            <div class="mb-4 font-medium text-sm text-green-600">
-                {{ $value }}
-            </div>
-        @endsession
-
-        <x-validation-errors class="mb-4" />
-
-        <form method="POST" action="{{ route('password.email') }}">
-            @csrf
-
-            <div class="block">
-                <x-label for="email" value="{{ __('Email') }}" />
-                <x-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required autofocus autocomplete="username" />
-            </div>
-
-            <div class="flex items-center justify-end mt-4">
-                <x-button>
-                    {{ __('Email Password Reset Link') }}
-                </x-button>
-            </div>
-        </form>
-    </x-authentication-card>
-</x-guest-layout>
+        <button type="submit" class="w-full rounded-lg bg-slate-900 px-4 py-3 font-semibold text-white hover:bg-slate-700">
+            Enviar enlace de recuperación
+        </button>
+    </form>
+    <a href="{{ route('login') }}" class="mt-5 inline-block text-sm font-semibold text-blue-800 hover:underline">Volver a iniciar sesión</a>
+</x-pantalla-acceso>

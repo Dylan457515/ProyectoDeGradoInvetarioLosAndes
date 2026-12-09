@@ -61,6 +61,13 @@ class AuditoriaIndex extends Component
         $this->resetPage();
     }
 
+    public function refrescar(): void
+    {
+        if ($this->mostrarModal || $this->historial || $this->getPage() > 1) {
+            $this->skipRender();
+        }
+    }
+
     public function verDetalle(int $id, ConsultaAuditoria $consulta): void
     {
         $consulta->consulta(auth()->user(), [], $this->historial['tipo'] ?? null, $this->historial['id'] ?? null)

@@ -28,6 +28,7 @@ class IdentidadTable extends DataTableComponent
                 ->searchable()
                 ->sortable(),
             Column::make("Acciones")
+                ->hideIf(auth()->user()->cannot('gestionar-catalogos'))
                 ->label(function($row){
                     return view('admin.identidades.actions', ['identidade' => $row]);
                 })

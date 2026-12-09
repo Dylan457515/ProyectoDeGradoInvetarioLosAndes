@@ -10,12 +10,14 @@ tittle="Proveedores | Inventario"
     ]
 ]">
 
+    @can('gestionar-catalogos')
     <x-slot name="action">
         <x-wire-button href="{{ route('admin.proveedores.create') }}" blue >
             Nuevo
         </x-wire-button>
 
     </x-slot>
+    @endcan
 
 @livewire('admin.datatables.proveedor-table')
 

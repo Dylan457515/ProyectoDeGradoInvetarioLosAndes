@@ -26,6 +26,7 @@ class CreateTransferencia extends Component
     // Detalle
     public $producto_id;
     public $cantidad = 1;
+    #[Locked]
     public $stock_disponible = 0;
 
     // Lista de ítems
@@ -63,7 +64,7 @@ class CreateTransferencia extends Component
         $this->checkStock();
     }
 
-    public function updatedProductoId($value)
+    public function updatedProductoId()
     {
         $this->checkStock();
     }
@@ -77,7 +78,8 @@ class CreateTransferencia extends Component
                 ->where('almacen_id', $this->almacen_origen_id)
                 ->orderBy('id', 'desc')
                 ->first();
-            $this->stock_disponible = $last ? (float)$last->cantidad_balance : 0;
+            $reservado = collect($this->items)->where('producto_id', $this->producto_id)->sum('cantidad');
+            $this->stock_disponible = max(0, (float) ($last?->cantidad_balance ?? 0) - $reservado);
         } else {
             $this->stock_disponible = 0;
         }
@@ -123,6 +125,7 @@ class CreateTransferencia extends Component
         unset($this->items[$index]);
         $this->items = array_values($this->items);
         $this->total = array_sum(array_column($this->items, 'subtotal'));
+        $this->checkStock();
     }
 
     public function save()

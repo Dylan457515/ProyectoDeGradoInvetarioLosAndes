@@ -7,13 +7,18 @@ use App\Http\Responses\PantallaSensible;
 use App\Services\AccesoUsuarios;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 class ConfirmacionSensibleController
 {
-    public function estado(Request $request, ConfirmarAccionSensible $confirmacion): JsonResponse
+    public function estado(Request $request, ConfirmarAccionSensible $confirmacion): JsonResponse|RedirectResponse
     {
+        if (!$request->expectsJson()) {
+            return to_route('admin.dashboard');
+        }
+
         return response()->json(['vigente' => $confirmacion->vigente($request)], headers: [
             'Cache-Control' => 'private, no-store',
         ]);
@@ -49,6 +54,7 @@ class ConfirmacionSensibleController
             'admin.reversiones.show' => ['Devoluciones y anulaciones', $destino],
             'admin.configuracion.modulos.index' => ['Módulos', route('admin.configuracion.modulos.index')],
             'admin.configuracion.index' => ['Seguridad de acceso', route('admin.configuracion.index').'#seguridad'],
+            'admin.configuracion.correo.index' => ['Correo saliente', route('admin.configuracion.index')],
             default => ['Mi cuenta', route('admin.dashboard')],
         };
     }

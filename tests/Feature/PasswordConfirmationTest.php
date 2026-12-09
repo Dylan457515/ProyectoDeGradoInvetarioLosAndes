@@ -17,7 +17,8 @@ class PasswordConfirmationTest extends TestCase
         $response = $this->actingAs($user)->get('/user/confirm-password');
 
         $response->assertOk()->assertSee('id="confirmar-accion"', false)
-            ->assertSee('Confirma tu contraseña')->assertHeader('Cache-Control', 'no-store, private');
+            ->assertSee('Confirma tu contraseña')->assertSee('data-menu-cuenta', false)
+            ->assertHeader('Cache-Control', 'no-store, private');
     }
 
     public function test_cancelar_la_confirmacion_de_usuarios_vuelve_al_listado(): void

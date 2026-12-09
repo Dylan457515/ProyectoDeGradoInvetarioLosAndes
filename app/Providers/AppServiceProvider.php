@@ -48,6 +48,7 @@ class AppServiceProvider extends ServiceProvider
             $modelo::deleted(fn ($registro) => $registro->getConnection()->afterCommit(DemandaPredictorService::invalidarCache(...)));
         }
         Gate::define('administrar-usuarios', fn (User $user) => $user->activo && $user->isSuperAdmin());
+        Gate::define('administrar-ajustes', fn (User $user) => $user->activo && $user->isSuperAdmin());
         Gate::define('consultar-auditoria', fn (User $user) => $user->activo &&
             $user->hasRole([User::ROLE_AUDITOR, User::ROLE_GERENTE]));
         Gate::define('gestionar-catalogos', fn (User $user) => $user->activo && $user->hasRole(User::ROLE_GERENTE));
@@ -57,6 +58,12 @@ class AppServiceProvider extends ServiceProvider
             $user->hasRole([User::ROLE_BODEGUERO, User::ROLE_COMPRADOR, User::ROLE_GERENTE]));
         Gate::define('mover-inventario', fn (User $user) => $user->activo &&
             $user->hasRole([User::ROLE_BODEGUERO, User::ROLE_DESPACHADOR, User::ROLE_GERENTE]));
+        Gate::define('consultar-ventas', fn (User $user) =>
+            $user->can('registrar-ventas') || $user->can('consultar-auditoria'));
+        Gate::define('consultar-compras', fn (User $user) =>
+            $user->can('registrar-compras') || $user->can('consultar-auditoria'));
+        Gate::define('consultar-transferencias', fn (User $user) =>
+            $user->can('mover-inventario') || $user->can('consultar-auditoria'));
         Gate::define('consultar-reposicion', fn (User $user) =>
             $user->can('registrar-compras') || $user->can('mover-inventario'));
         Gate::define('operar-caja', fn (User $user) => $user->activo &&

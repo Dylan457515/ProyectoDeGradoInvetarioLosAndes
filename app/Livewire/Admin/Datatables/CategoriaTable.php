@@ -32,6 +32,7 @@ class CategoriaTable extends DataTableComponent
                 ->sortable(),
 
             Column::make("Acciones")
+                ->hideIf(auth()->user()->cannot('gestionar-catalogos'))
                 ->label(function($row){
                     return view('admin.categorias.actions', ['categoria' => $row]);
                 })

@@ -28,7 +28,7 @@ class ResetUserPassword implements ResetsUserPasswords
 
         DB::transaction(function () use ($user, $input) {
             $cuenta = User::lockForUpdate()->findOrFail($user->id);
-            abort_if($cuenta->demo_acceso, 403);
+            abort_if($cuenta->demo_acceso || !$cuenta->activo || !AccesoUsuarios::correoAdmitido($cuenta->email), 403);
             $cuenta->fill(['password' => $input['password']]);
             app(AccesoUsuarios::class)->actualizar($cuenta);
             $user->setRawAttributes($cuenta->getAttributes(), true);

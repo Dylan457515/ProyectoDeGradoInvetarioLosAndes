@@ -7,12 +7,22 @@ use App\Models\Almacenes;
 use App\Models\User;
 use App\Notifications\AvisoOperativo;
 use Illuminate\Support\Collection;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class AvisosOperativos
 {
     public function __construct(private Kardex $kardex, private ReposicionInventario $reposicion) {}
+
+    public static function consultaPara(?User $usuario): MorphMany
+    {
+        abort_unless($usuario?->activo && app(Modulos::class)->habilitado('avisos'), 403);
+
+        return $usuario->notifications()->where('type', AvisoOperativo::class)
+            ->whereIn('data->tipo', self::tiposPara($usuario))
+            ->when($usuario->limiteAlmacen(), fn ($consulta, $almacen) => $consulta->where('data->almacen_id', $almacen));
+    }
 
     public function generar(): int
     {

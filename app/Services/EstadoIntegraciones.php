@@ -40,6 +40,7 @@ class EstadoIntegraciones
             'google' => $ajustes['clave_configurada'] && filled($ajustes['cliente']),
             'captcha' => $ajustes['clave_configurada'] && filled($ajustes['sitio']),
             'gemini' => $ajustes['clave_configurada'],
+            'correo' => $ajustes['clave_configurada'] && filled($ajustes['remitente']),
             'inventario' => true,
         };
         $activo = $servicio === 'inventario'

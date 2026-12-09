@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Responses\PantallaSensible;
 use App\Services\Auditoria;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 
 class IntegracionController
 {
@@ -40,10 +42,11 @@ class IntegracionController
             return $token;
         });
 
-        return response()->view('admin.integraciones.token', ['clave' => $token->plainTextToken], 201)
-            ->header('Cache-Control', 'no-store, private')
-            ->header('Referrer-Policy', 'no-referrer')
-            ->header('Content-Security-Policy', "default-src 'self'; script-src 'none'; frame-ancestors 'none'; base-uri 'none'");
+        $nonce = Str::random(32);
+
+        return PantallaSensible::mostrar(view('admin.integraciones.token', [
+            'clave' => $token->plainTextToken, 'nonce' => $nonce,
+        ]), $nonce)->setStatusCode(201);
     }
 
     public function destroy(Request $request, int $id, Auditoria $auditoria)

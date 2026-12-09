@@ -10,12 +10,14 @@ tittle="Categorías | Inventario"
     ]
 ]">
 
+    @can('gestionar-catalogos')
     <x-slot name="action">
         <x-wire-button href="{{ route('admin.categorias.create') }}" blue >
             Nuevo
         </x-wire-button>
 
     </x-slot>
+    @endcan
 
 @livewire('admin.datatables.categoria-table')
 

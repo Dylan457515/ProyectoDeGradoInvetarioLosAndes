@@ -51,12 +51,12 @@ class InventarioTest extends TestCase
         $ventaPendiente = Livewire::test(CreateVenta::class)
             ->set('almacen_id', $almacen->id)->set('cliente_id', $cliente->id)
             ->set('serie', 'V')->set('correlativo', 2)
-            ->set('producto_id', $producto->id)->set('cantidad', 20)->call('addItem');
+            ->set('producto_id', $producto->id)->set('cantidad', 20)->set('precio', 15)->call('addItem');
 
         Livewire::test(CreateVenta::class)
             ->set('almacen_id', $almacen->id)->set('cliente_id', $cliente->id)
             ->set('serie', 'V')->set('correlativo', 1)
-            ->set('producto_id', $producto->id)->set('cantidad', 6)
+            ->set('producto_id', $producto->id)->set('cantidad', 6)->set('precio', 12)
             ->call('addItem')->call('save')->assertHasNoErrors()->assertRedirect(route('admin.ventas.index'));
 
         $ventaPendiente->call('save')->assertNoRedirect();
@@ -65,6 +65,7 @@ class InventarioTest extends TestCase
         $this->assertEquals(70, $saldo->total_balance);
         $this->assertEquals(30, $saldo->total_salida);
         $this->assertSame(1, DB::table('ventas')->count());
+        $this->assertEquals(72, DB::table('ventas')->value('total'));
         $this->assertSame(3, DB::table('detalles_productos')->count());
     }
 

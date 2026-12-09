@@ -47,12 +47,16 @@
                     @endforeach
                 </select>
             </label>
-            <label class="text-sm font-medium">{{ $usuario->exists ? 'Nueva contraseña (opcional)' : 'Contraseña' }}
-                <input name="password" type="password" autocomplete="new-password" minlength="10" maxlength="72" @required(!$usuario->exists) class="mt-1 block w-full rounded-lg border-slate-300">
-            </label>
-            <label class="text-sm font-medium">Confirmar contraseña
-                <input name="password_confirmation" type="password" autocomplete="new-password" @required(!$usuario->exists) class="mt-1 block w-full rounded-lg border-slate-300">
-            </label>
+            <div class="text-sm font-medium">
+                <label for="clave-usuario">{{ $usuario->exists ? 'Nueva contraseña (opcional)' : 'Contraseña' }}</label>
+                <x-campo-clave id="clave-usuario" name="password" autocomplete="new-password" minlength="10" maxlength="72"
+                    :required="!$usuario->exists" aria-describedby="ayuda-clave-usuario" />
+                <p id="ayuda-clave-usuario" class="mt-2 text-slate-600">{{ $usuario->exists ? 'Déjala vacía para conservar la contraseña actual. La nueva requiere al menos 10 caracteres.' : 'Usa al menos 10 caracteres.' }}</p>
+            </div>
+            <div class="text-sm font-medium">
+                <label for="confirma-clave-usuario">Confirmar contraseña</label>
+                <x-campo-clave id="confirma-clave-usuario" name="password_confirmation" autocomplete="new-password" :required="!$usuario->exists" />
+            </div>
         </div>
         <input type="hidden" name="activo" value="0">
         <label class="flex items-center gap-2"><input type="checkbox" name="activo" value="1" @checked(old('activo', $usuario->activo)) class="rounded"> Cuenta activa</label>

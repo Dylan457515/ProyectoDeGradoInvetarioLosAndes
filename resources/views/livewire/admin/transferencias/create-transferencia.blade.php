@@ -100,15 +100,18 @@
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Cantidad a Transferir</label>
-                        <div class="flex gap-2">
-                            <input type="number" min="1" wire:model="cantidad"
+                        <label for="cantidad-transferencia" class="block text-xs font-bold text-gray-700 mb-1">Cantidad a Transferir</label>
+                        <fieldset class="flex gap-2" wire:loading.attr="disabled"
+                            wire:target="almacen_origen_id, almacen_destino_id, producto_id, addItem">
+                            <input id="cantidad-transferencia" type="number" min="1" wire:model="cantidad"
                                 class="w-full text-xs rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 py-2 px-3 bg-white text-gray-800 font-bold" />
                             <button type="button" wire:click="addItem"
-                                class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg text-xs transition">
-                                <i class="fa-solid fa-plus"></i>
+                                @disabled(!$almacen_origen_id || !$almacen_destino_id || !$producto_id)
+                                aria-label="Añadir a la transferencia"
+                                class="px-3 py-2 bg-blue-600 enabled:hover:bg-blue-700 disabled:opacity-50 text-white font-bold rounded-lg text-xs transition">
+                                <i class="fa-solid fa-plus" aria-hidden="true"></i>
                             </button>
-                        </div>
+                        </fieldset>
                     </div>
                 </div>
 

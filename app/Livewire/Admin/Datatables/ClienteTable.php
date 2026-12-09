@@ -31,6 +31,7 @@ class ClienteTable extends DataTableComponent
                 ->searchable()
                 ->sortable(),
             Column::make("Acciones")
+                ->hideIf(auth()->user()->cannot('gestionar-catalogos'))
                 ->label(function($row){
                     return view('admin.clientes.actions', ['cliente' => $row]);
                 })

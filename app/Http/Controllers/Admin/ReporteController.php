@@ -10,6 +10,7 @@ use App\Services\ArchivoReporte;
 use App\Services\Kardex;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -17,6 +18,10 @@ class ReporteController extends Controller
 {
     public function indice(Request $request, string $reporte, ArchivoReporte $archivo, Kardex $kardex)
     {
+        if (in_array($reporte, ['compras', 'ventas'], true)) {
+            Gate::authorize('consultar-'.$reporte);
+        }
+
         $filtro = $request->validate([
             'formato' => 'required|in:pdf,xlsx,imprimir',
             'almacen' => 'nullable|integer|exists:almacenes,id',

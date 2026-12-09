@@ -24,6 +24,10 @@ class DashboardController extends Controller
         ReposicionInventario $reposicion)
     {
         $user = Auth::user();
+        $mostrarCompras = $modulos->visible('compras') && $user->can('consultar-compras');
+        $mostrarVentas = $modulos->visible('ventas') && $user->can('consultar-ventas');
+        $mostrarPronostico = $modulos->visible('pronostico')
+            && ($user->can('consultar-reposicion') || $user->can('consultar-auditoria'));
         
         // Determinar contexto de sucursal
         $sucursalId = session('sucursal_activa_id');
@@ -51,23 +55,23 @@ class DashboardController extends Controller
             'productos' => Productos::count(),
             'categorias' => Categorias::count(),
             'proveedores' => Proveedores::count(),
-            'compras_total' => $comprasQuery->whereBetween('fecha', [$inicioMes, now()])->sum('total') - $reversionesMes->get((new Compras)->getMorphClass(), 0),
-            'ventas_total' => $ventasQuery->whereBetween('fecha', [$inicioMes, now()])->sum('total') - $reversionesMes->get((new Ventas)->getMorphClass(), 0),
+            'compras_total' => $mostrarCompras ? $comprasQuery->whereBetween('fecha', [$inicioMes, now()])->sum('total') - $reversionesMes->get((new Compras)->getMorphClass(), 0) : null,
+            'ventas_total' => $mostrarVentas ? $ventasQuery->whereBetween('fecha', [$inicioMes, now()])->sum('total') - $reversionesMes->get((new Ventas)->getMorphClass(), 0) : null,
             'valor_stock' => $saldos->sum('valor'),
         ];
-        $rotacion = DB::table('inventarios as i')->join('productos as p', 'p.id', '=', 'i.producto_id')
+        $rotacion = $mostrarVentas ? DB::table('inventarios as i')->join('productos as p', 'p.id', '=', 'i.producto_id')
             ->join('categorias as c', 'c.id', '=', 'p.categoria_id')
             ->where('i.inventariable_type', (new Ventas)->getMorphClass())
             ->where('i.created_at', '>=', now()->subDays(30))
             ->when($sucursalId, fn ($query) => $query->where('i.almacen_id', $sucursalId))
             ->selectRaw('c.nombre AS categoria, SUM(i.cantidad_salida) AS unidades')
-            ->groupBy('c.id', 'c.nombre')->orderByDesc('unidades')->get();
+            ->groupBy('c.id', 'c.nombre')->orderByDesc('unidades')->get() : collect();
 
         $recent_purchases_query = Compras::with(['Proveedores', 'Almacenes'])->orderByDesc('fecha')->orderByDesc('id');
         if ($sucursalId) {
             $recent_purchases_query->where('almacen_id', $sucursalId);
         }
-        $recent_purchases = $recent_purchases_query->take(5)->get();
+        $recent_purchases = $mostrarCompras ? $recent_purchases_query->take(5)->get() : collect();
 
         $sucursalActual = $sucursalId ? Almacenes::find($sucursalId) : null;
         $puedeConsultarReposicion = $reposicion->disponible() && $user->can('consultar-reposicion');
@@ -80,9 +84,10 @@ class DashboardController extends Controller
             ])) : null;
 
             return $serie;
-        }, $modulos->visible('pronostico') ? $predictor->pronosticoParaPanel($sucursalId) : []);
+        }, $mostrarPronostico ? $predictor->pronosticoParaPanel($sucursalId) : []);
         $totalRiesgos = $sugerencias->where('riesgo', true)->count();
         return view('admin.dashboard', compact('stats', 'recent_purchases', 'ai_projections', 'sucursalActual',
-            'alertas', 'rotacion', 'modulos', 'puedeConsultarReposicion', 'totalRiesgos'));
+            'alertas', 'rotacion', 'modulos', 'mostrarCompras', 'mostrarVentas', 'mostrarPronostico',
+            'puedeConsultarReposicion', 'totalRiesgos'));
     }
 }

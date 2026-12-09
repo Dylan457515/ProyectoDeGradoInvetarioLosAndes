@@ -1,5 +1,66 @@
 const dialogo = document.querySelector('[data-confirmacion-dialogo]');
 const menu = document.querySelector('[data-menu-seguro]');
+const campana = document.querySelector('[data-campana-segura]');
+
+for (const desplegable of document.querySelectorAll('[data-menu-cuenta], [data-campana-segura]')) {
+    document.addEventListener('click', evento => {
+        if (desplegable.open && !desplegable.contains(evento.target)) desplegable.open = false;
+    });
+    document.addEventListener('keydown', evento => {
+        if (evento.key === 'Escape' && desplegable.open && !document.querySelector('dialog[open]')) {
+            desplegable.open = false;
+            desplegable.querySelector('summary').focus();
+        }
+    });
+}
+
+const formularioAvisos = campana?.querySelector('[data-leer-todos]');
+if (formularioAvisos) {
+    formularioAvisos.addEventListener('submit', async evento => {
+        evento.preventDefault();
+        const boton = formularioAvisos.querySelector('button');
+        if (boton.disabled) return;
+        boton.disabled = true;
+        const error = campana.querySelector('[data-error-avisos]');
+        error.hidden = true;
+
+        try {
+            const respuesta = await fetch(formularioAvisos.action, {
+                method: 'POST', body: new FormData(formularioAvisos), credentials: 'same-origin', redirect: 'error',
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            });
+            if (respuesta.status !== 204) throw new Error();
+            for (const aviso of campana.querySelectorAll('[data-aviso-no-leido]')) {
+                aviso.classList.remove('bg-blue-50');
+            }
+            campana.querySelector('[data-contador-avisos]')?.remove();
+            formularioAvisos.remove();
+            campana.querySelector('summary').focus();
+        } catch {
+            error.textContent = 'No se pudieron marcar las notificaciones. Vuelve a intentarlo.';
+            error.hidden = false;
+            boton.disabled = false;
+        }
+    });
+}
+
+document.addEventListener('click', evento => {
+    const boton = evento.target.closest('[data-mostrar-clave]');
+    if (!boton) return;
+    const campo = document.getElementById(boton.getAttribute('aria-controls'));
+    if (!campo) return;
+    const visible = campo.type === 'password';
+    campo.type = visible ? 'text' : 'password';
+    boton.textContent = visible ? 'Ocultar' : 'Mostrar';
+});
+
+document.addEventListener('submit', evento => {
+    for (const boton of evento.target.querySelectorAll('[data-mostrar-clave]')) {
+        const campo = document.getElementById(boton.getAttribute('aria-controls'));
+        if (campo) campo.type = 'password';
+        boton.textContent = 'Mostrar';
+    }
+}, true);
 
 if (menu) {
     const lateral = document.getElementById(menu.getAttribute('aria-controls'));
@@ -25,7 +86,10 @@ if (dialogo && typeof dialogo.showModal === 'function') {
     const cancelar = dialogo.querySelector('#confirmacion-contrasena-cancelar');
     const error = dialogo.querySelector('#confirmacion-contrasena-error');
     const confirmar = formulario.querySelector('button[type="submit"]:not([form])');
-    const peticion = { headers: { Accept: 'application/json' }, credentials: 'same-origin', redirect: 'error' };
+    const peticion = {
+        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        credentials: 'same-origin', redirect: 'error',
+    };
 
     function mostrarClave(visible) {
         clave.type = visible ? 'text' : 'password';

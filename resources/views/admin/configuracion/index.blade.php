@@ -121,7 +121,7 @@
         @endforelse
     </section>
     @endif
-    @can('administrar-usuarios')
+    @can('administrar-ajustes')
         <section id="seguridad" class="mt-7 scroll-mt-24 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
             <h2 class="text-lg font-semibold">Seguridad de acceso</h2>
             <p class="mb-4 mt-1 text-sm text-slate-600">Al alcanzar el límite de contraseñas incorrectas, el acceso con contraseña para ese correo se bloquea temporalmente.</p>

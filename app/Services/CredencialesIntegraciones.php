@@ -135,6 +135,7 @@ class CredencialesIntegraciones
                 'desde_fallos' => (int) config('control.captcha.desde_fallos', 1),
             ],
             'inventario' => ['roles' => self::ROLES_INVENTARIO, 'conteos' => true],
+            'correo' => ['activo' => true, 'remitente' => '', 'nombre' => '', 'secreto' => null],
         };
     }
 }

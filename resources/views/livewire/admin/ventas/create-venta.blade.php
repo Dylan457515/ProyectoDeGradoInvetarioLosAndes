@@ -1,4 +1,4 @@
-<div>
+<div x-data>
     <x-wire-card title="Registrar Nueva Venta">
         <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
             <x-wire-native-select label="Comprobante" wire:model="tipo_comprobante">
@@ -33,25 +33,26 @@
             <h3 class="font-bold mb-4 text-blue-800">Seleccionar Productos</h3>
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
                 <div class="md:col-span-2">
-                    <x-wire-native-select label="Producto" wire:model.live="producto_id">
+                    <x-wire-native-select label="Producto" wire:model.live="producto_id"
+                        x-on:change="$wire.precio = $event.target.selectedOptions[0]?.dataset.precio ?? ''">
                         <option value="">Seleccione producto</option>
                         @foreach($productos as $prod)
-                            <option value="{{ $prod->id }}">{{ $prod->nombre }}</option>
+                            <option value="{{ $prod->id }}" data-precio="{{ $prod->precio }}">{{ $prod->nombre }}</option>
                         @endforeach
                     </x-wire-native-select>
                     @if($producto_id && $almacen_id)
                         <p class="text-xs mt-1 font-bold {{ $stock_disponible > 0 ? 'text-green-600' : 'text-red-600' }}">
                             Stock disponible: {{ $stock_disponible }} unidades
                         </p>
-                        @if ((int) $cantidad > $stock_disponible)
-                            <p role="alert" class="mt-1 font-semibold text-red-700">Stock insuficiente para esa cantidad.</p>
-                        @endif
+                        <p role="alert" x-cloak x-show="Number($wire.cantidad) > $wire.stock_disponible"
+                            class="mt-1 font-semibold text-red-700">Stock insuficiente para esa cantidad.</p>
                     @endif
                 </div>
-                <x-wire-input label="Cantidad" wire:model.live.debounce.250ms="cantidad" type="number" min="1" />
+                <x-wire-input label="Cantidad" wire:model="cantidad" type="number" min="1" />
                 <x-wire-input label="Precio Venta" wire:model="precio" type="number" step="0.01" />
                 <div class="md:col-span-4 flex justify-end mt-2">
-                    <x-wire-button wire:click="addItem" :disabled="!$producto_id || !$almacen_id || $cantidad < 1 || $cantidad > $stock_disponible" blue label="Añadir a la venta" />
+                    <x-wire-button wire:click="addItem" blue label="Añadir a la venta"
+                        x-bind:disabled="!$wire.producto_id || !$wire.almacen_id || Number($wire.cantidad) < 1 || Number($wire.cantidad) > $wire.stock_disponible" />
                 </div>
             </div>
         </div>
@@ -104,7 +105,7 @@
 
         <div class="flex justify-end gap-2">
             <x-wire-button href="{{ route('admin.ventas.index') }}" label="Cancelar" />
-            <x-wire-button wire:click="save" :disabled="!$items || ($producto_id && $cantidad > $stock_disponible)" green spinner="save" label="Finalizar Venta" />
+            <x-wire-button wire:click="save" :disabled="!$items" green spinner="save" label="Finalizar Venta" />
         </div>
     </x-wire-card>
 </div>

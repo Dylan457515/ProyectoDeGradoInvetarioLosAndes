@@ -22,10 +22,14 @@ use App\Http\Controllers\Admin\ModulosController;
 use App\Http\Controllers\Admin\ReposicionController;
 use App\Http\Controllers\Admin\ResumenSemanalController;
 use App\Http\Controllers\Admin\CredencialesController;
+use App\Http\Controllers\Admin\CorreoSalienteController;
+use App\Http\Controllers\Admin\AvisosController;
 use Illuminate\Support\Facades\Route;
 
 // Dashboard
 Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+Route::post('avisos/leer-todos', [AvisosController::class, 'leerTodos'])->name('avisos.leer-todos');
+Route::post('avisos/{id}/abrir', [AvisosController::class, 'abrir'])->whereUuid('id')->name('avisos.abrir');
 Route::get('reposicion', [ReposicionController::class, 'index'])
     ->middleware('can:consultar-reposicion')->name('reposicion.index');
 Route::controller(IntegracionController::class)->middleware('can:usar-api-inventario')->group(function () {
@@ -47,14 +51,21 @@ Route::resource('categorias', CategoriaController::class)->except(['show'])->mid
 Route::resource('productos', ProductoController::class)->except(['show'])->middlewareFor(['create', 'store', 'edit', 'update', 'destroy'], 'can:gestionar-catalogos');
 Route::resource('almacenes', AlmacenController::class)->except(['show'])->middlewareFor(['create', 'store', 'edit', 'update', 'destroy'], 'can:gestionar-catalogos');
 Route::resource('identidades', IdentidadController::class)->except(['show'])->middlewareFor(['create', 'store', 'edit', 'update', 'destroy'], 'can:gestionar-catalogos');
-Route::resource('proveedores', ProveedorController::class)->except(['show'])->middlewareFor(['create', 'store', 'edit', 'update', 'destroy'], 'can:gestionar-catalogos');
-Route::resource('clientes', ClienteController::class)->except(['show'])->middlewareFor(['create', 'store', 'edit', 'update', 'destroy'], 'can:gestionar-catalogos');
+Route::resource('proveedores', ProveedorController::class)->except(['show'])
+    ->middlewareFor('index', 'can:consultar-compras')
+    ->middlewareFor(['create', 'store', 'edit', 'update', 'destroy'], 'can:gestionar-catalogos');
+Route::resource('clientes', ClienteController::class)->except(['show'])
+    ->middlewareFor('index', 'can:consultar-ventas')
+    ->middlewareFor(['create', 'store', 'edit', 'update', 'destroy'], 'can:gestionar-catalogos');
 
 // Movimientos
-Route::resource('compras', CompraController::class)->only(['index', 'create', 'show'])->middlewareFor('create', 'can:registrar-compras');
-Route::resource('ventas', VentaController::class)->only(['index', 'create', 'show'])->middlewareFor('create', 'can:registrar-ventas');
-Route::get('ventas/{venta}/ticket', [VentaController::class, 'ticket'])->name('ventas.ticket');
-Route::resource('transferencias', \App\Http\Controllers\Admin\TransferenciaController::class)->only(['index', 'create', 'show'])->middlewareFor('create', 'can:mover-inventario');
+Route::resource('compras', CompraController::class)->only(['index', 'create', 'show'])
+    ->middleware('can:consultar-compras')->middlewareFor('create', 'can:registrar-compras');
+Route::resource('ventas', VentaController::class)->only(['index', 'create', 'show'])
+    ->middleware('can:consultar-ventas')->middlewareFor('create', 'can:registrar-ventas');
+Route::get('ventas/{venta}/ticket', [VentaController::class, 'ticket'])->middleware('can:consultar-ventas')->name('ventas.ticket');
+Route::resource('transferencias', \App\Http\Controllers\Admin\TransferenciaController::class)->only(['index', 'create', 'show'])
+    ->middleware('can:consultar-transferencias')->middlewareFor('create', 'can:mover-inventario');
 Route::get('caja', [\App\Http\Controllers\Admin\CajaController::class, 'index'])->middleware('can:operar-caja')->name('caja.index');
 
 Route::controller(ConteoInventarioController::class)->middleware('can:mover-inventario')->group(function () {
@@ -91,8 +102,8 @@ Route::get('inventario', [InventarioReporteController::class, 'index'])->name('i
 Route::get('inventario/kardex', [InventarioReporteController::class, 'kardex'])->name('inventarios.kardex');
 Route::get('reportes/{reporte}', [ReporteController::class, 'indice'])
     ->whereIn('reporte', ['existencias', 'kardex', 'compras', 'ventas'])->name('reportes.indice');
-Route::get('ventas/{venta}/reportes', [ReporteController::class, 'venta'])->name('reportes.venta');
-Route::get('compras/{compra}/reportes', [ReporteController::class, 'compra'])->name('reportes.compra');
+Route::get('ventas/{venta}/reportes', [ReporteController::class, 'venta'])->middleware('can:consultar-ventas')->name('reportes.venta');
+Route::get('compras/{compra}/reportes', [ReporteController::class, 'compra'])->middleware('can:consultar-compras')->name('reportes.compra');
 Route::controller(AuditoriaController::class)->prefix('auditoria')->name('auditoria.')
     ->middleware('can:consultar-auditoria')->group(function () {
         Route::get('/', 'index')->name('index');
@@ -103,8 +114,17 @@ Route::controller(AuditoriaController::class)->prefix('auditoria')->name('audito
     });
 
 // Parametrización Zero-Code y Ajustes
-Route::get('configuracion', [ConfiguracionController::class, 'index'])->middleware('can:gestionar-catalogos')->name('configuracion.index');
-Route::middleware('can:administrar-usuarios')->group(function () {
+Route::middleware('can:administrar-ajustes')->group(function () {
+    Route::get('configuracion', [ConfiguracionController::class, 'index'])->name('configuracion.index');
+    Route::put('configuracion', [ConfiguracionController::class, 'update'])->name('configuracion.update');
+    Route::get('configuracion/logo-original', [ConfiguracionController::class, 'original'])->name('configuracion.logo-original');
+    Route::put('configuracion/factor/{factor}', [ConfiguracionController::class, 'factor'])->name('configuracion.factor');
+    Route::controller(CorreoSalienteController::class)->prefix('configuracion/correo')->name('configuracion.correo.')
+        ->middleware(ConfirmarAccionSensible::class.':admin.configuracion.correo.index')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::put('/', 'guardar')->name('guardar');
+            Route::post('/probar', 'probar')->middleware('throttle:5,1,correo-prueba:')->name('probar');
+        });
     Route::get('configuracion/credenciales/confirmar', [CredencialesController::class, 'confirmar'])
         ->name('configuracion.credenciales.confirmar');
     Route::post('configuracion/credenciales/confirmar', [CredencialesController::class, 'validarConfirmacion'])
@@ -133,11 +153,6 @@ Route::middleware('can:administrar-usuarios')->group(function () {
         Route::put('configuracion/seguridad', [ConfiguracionController::class, 'seguridad'])->name('configuracion.seguridad');
         Route::post('configuracion/restablecer', [ConfiguracionController::class, 'restablecer'])->name('configuracion.restablecer');
     });
-});
-Route::middleware('can:gestionar-catalogos')->group(function () {
-    Route::put('configuracion', [ConfiguracionController::class, 'update'])->name('configuracion.update');
-    Route::get('configuracion/logo-original', [ConfiguracionController::class, 'original'])->name('configuracion.logo-original');
-    Route::put('configuracion/factor/{factor}', [ConfiguracionController::class, 'factor'])->name('configuracion.factor');
 });
 
 // Contexto Multi-Sucursal
