@@ -34,6 +34,7 @@ COPY --from=assets /build/public/build ./public/build
 COPY docker/apache.conf /etc/apache2/sites-available/000-default.conf
 RUN docker-php-ext-install -j2 pcntl \
     && a2enmod rewrite proxy proxy_http proxy_wstunnel \
+    && chmod -R a+rX app bootstrap config database public resources routes \
     && mkdir -p bootstrap/cache storage/logs storage/framework/cache/data storage/framework/sessions storage/framework/views storage/app/public \
     && touch .env \
     && composer dump-autoload --optimize --no-interaction \
