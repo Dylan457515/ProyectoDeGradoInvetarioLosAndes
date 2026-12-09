@@ -41,9 +41,14 @@ class ArchivoReporte
         $pdf = new Dompdf(new Options([
             'isRemoteEnabled' => false, 'defaultFont' => 'DejaVu Sans', 'defaultMediaType' => 'print',
         ]));
-        $pdf->loadHtml($vista->render(), 'UTF-8');
         $pdf->setPaper($identidad['papel'], $horizontal ? 'landscape' : 'portrait');
-        $pdf->render();
+        if (count($filas) > 400) {
+            (new PdfTabular($pdf))->dibujar($titulo, $contexto, $emitido, $columnas, $filas, $total, $identidad, $logo);
+        } else {
+            $pdf->loadHtml($vista->render(), 'UTF-8');
+            $pdf->render();
+        }
+
         $lienzo = $pdf->getCanvas();
         $lienzo->page_text(34, $lienzo->get_height() - 27, 'Página {PAGE_NUM} de {PAGE_COUNT}',
             $pdf->getFontMetrics()->getFont('DejaVu Sans'), 8, [0.27, 0.33, 0.42]);

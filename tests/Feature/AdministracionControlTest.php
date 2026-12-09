@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\Almacenes;
 use App\Models\Categorias;
+use App\Models\Compras;
 use App\Models\FactoresEstacionales;
+use App\Models\Inventarios;
 use App\Models\Productos;
 use App\Models\User;
 use App\Services\Ajustes;
@@ -79,6 +81,33 @@ class AdministracionControlTest extends TestCase
         $xlsx = $this->get($ruta('xlsx'))->assertOk()
             ->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         $this->assertStringStartsWith('PK', $xlsx->streamedContent());
+    }
+
+    public function test_genera_el_pdf_del_kardex_con_2500_movimientos(): void
+    {
+        $almacen = Almacenes::create(['nombre' => 'Mostrador QA', 'ubicacion' => 'El Alto']);
+        $categoria = Categorias::create(['nombre' => 'Papelería QA']);
+        $producto = Productos::create(['nombre' => 'Archivador de presentación tamaño oficio',
+            'precio' => 15, 'categoria_id' => $categoria->id, 'sku' => 'KAR-01']);
+        $usuario = User::factory()->create(['rol' => User::ROLE_VENDEDOR, 'activo' => true, 'almacen_id' => $almacen->id]);
+        $ahora = now();
+        $movimiento = [
+            'producto_id' => $producto->id, 'almacen_id' => $almacen->id,
+            'inventariable_type' => Compras::class, 'inventariable_id' => 1,
+            'detalle' => 'Entrada por recepción de una orden de compra de demostración',
+            'cantidad_entrada' => 1, 'costo_balance' => 4.5, 'created_at' => $ahora, 'updated_at' => $ahora,
+        ];
+        foreach (array_chunk(range(1, 2500), 100) as $saldos) {
+            Inventarios::insert(array_map(fn ($saldo) => [...$movimiento,
+                'cantidad_balance' => $saldo, 'total_balance' => $saldo * 4.5], $saldos));
+        }
+
+        $pdf = $this->actingAs($usuario)->get(route('admin.reportes.indice', [
+            'reporte' => 'kardex', 'formato' => 'pdf',
+        ]))->assertOk()->assertHeader('Content-Type', 'application/pdf')->getContent();
+
+        $this->assertStringStartsWith('%PDF-', $pdf);
+        $this->assertGreaterThan(1, preg_match_all('/\/Type\s*\/Page\b/', $pdf));
     }
 
     public function test_solo_superadministracion_puede_abrir_y_modificar_ajustes_globales(): void
