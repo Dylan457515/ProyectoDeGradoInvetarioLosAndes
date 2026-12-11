@@ -39,6 +39,13 @@
             'active' => request()->routeIs('admin.inventarios.kardex'),
         ],
         [
+            'name' => 'Reposición',
+            'icon' => 'fa-solid fa-boxes-stacked',
+            'ruta' => 'admin.reposicion.index',
+            'active' => request()->routeIs('admin.reposicion.*'),
+            'visible' => $modulosMenu->visible('inventario') && auth()->user()->can('consultar-reposicion'),
+        ],
+        [
             'name' => 'Almacenes',
             'icon' => 'fa-solid fa-warehouse',
             'ruta' => 'admin.almacenes.index',
@@ -156,10 +163,14 @@
     ];
 @endphp
 
+<div data-fondo-menu-panel hidden class="fixed inset-0 z-30 bg-black/40 sm:hidden" aria-hidden="true"></div>
 <aside id="logo-sidebar"
-    class="fixed top-0 left-0 z-40 w-64 h-screen pt-20 transition-transform -translate-x-full bg-white border-r border-gray-200 sm:translate-x-0 dark:bg-gray-800 dark:border-gray-700"
-    aria-label="Sidebar">
-    <div class="h-full px-3 pb-4 overflow-y-auto bg-white dark:bg-gray-800">
+    class="menu-lateral-panel fixed top-0 left-0 z-40 w-64 pt-20 transition-transform -translate-x-full bg-white border-r border-gray-200 sm:translate-x-0 dark:bg-gray-800 dark:border-gray-700"
+    aria-label="Menú de módulos">
+    <div class="h-full overflow-y-auto overscroll-contain bg-white px-3 pb-4 dark:bg-gray-800">
+        @if (!($panelSeguro ?? false) && (auth()->user()->isSuperAdmin() || !auth()->user()->almacen_id))
+            <x-selector-sucursal id="sucursal_id_menu" class="mb-3 grid gap-1 border-b border-gray-200 pb-3 md:hidden" />
+        @endif
         <ul class="space-y-2 font-medium">
             @foreach ($link as $link)
                 @continue(!($link['visible'] ?? true))
@@ -195,7 +206,7 @@
                                 @endforeach
                             </ul>
                         @else
-                            <a href="{{ route($link['ruta']) }}"
+                            <a href="{{ route($link['ruta']) }}" @if ($link['active']) aria-current="page" @endif
                                 class="flex items-center p-2 text-gray-900 rounded-lg dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700 group {{ $link['active'] ? 'bg-gray-100' : '' }}">
                                 <span class="w-6 h-6 inline-flex justify-center items-center text-gray-500">
                                     <i class="{{ $link['icon'] }} "></i>

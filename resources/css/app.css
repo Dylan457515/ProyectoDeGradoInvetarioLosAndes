@@ -13,6 +13,15 @@
     display: none;
 }
 
+.menu-lateral-panel {
+    height: 100vh;
+    height: 100dvh;
+}
+
+body.menu-panel-abierto {
+    overflow-y: hidden;
+}
+
 /* Ajustes globales de contención de vista */
 html, body {
     overflow-x: hidden;

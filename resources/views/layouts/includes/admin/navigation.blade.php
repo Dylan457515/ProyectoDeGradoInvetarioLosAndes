@@ -5,7 +5,7 @@
     <div class="px-3 py-3 lg:px-5 lg:pl-3">
         <div class="flex items-center justify-between">
             <div class="flex min-w-0 items-center justify-start rtl:justify-end">
-                <button @if ($panelSeguro) data-menu-seguro aria-expanded="false" @else data-drawer-target="logo-sidebar" data-drawer-toggle="logo-sidebar" @endif aria-controls="logo-sidebar"
+                <button data-menu-panel aria-expanded="false" aria-controls="logo-sidebar"
                     type="button"
                     class="inline-flex items-center p-2 text-sm text-gray-500 rounded-lg sm:hidden hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-200 dark:text-gray-400 dark:hover:bg-gray-700 dark:focus:ring-gray-600">
                     <span class="sr-only">Menú principal</span>
@@ -29,36 +29,9 @@
                     </span>
                 </a>
             </div>
-            @unless ($panelSeguro)
-            <!-- Selector de Contexto Multi-Sucursal -->
-            @php
-                $sucursalesDisponibles = \App\Models\Almacenes::all();
-                $sucursalActivaId = session('sucursal_activa_id');
-            @endphp
-
-            @if(Auth::user()->isSuperAdmin() || !Auth::user()->almacen_id)
-                <div class="hidden md:flex items-center">
-                    <form action="{{ route('admin.sucursal.cambiar') }}" method="POST" id="form-cambio-sucursal" class="flex items-center gap-2">
-                        @csrf
-                        <label for="sucursal_id_nav" class="text-xs font-semibold text-gray-500 uppercase tracking-wider flex items-center gap-1">
-                            <i class="fa-solid fa-store text-blue-600"></i> Sede:
-                        </label>
-                        <select id="sucursal_id_nav" name="sucursal_id" onchange="document.getElementById('form-cambio-sucursal').submit();"
-                            class="text-xs font-medium border-gray-300 rounded-md shadow-sm bg-gray-50 focus:border-blue-500 focus:ring-blue-500 py-1 px-2 text-gray-700 cursor-pointer">
-                            <option value="" {{ empty($sucursalActivaId) ? 'selected' : '' }}>
-                                [ Vista Global Consolidada ]
-                            </option>
-                            @foreach($sucursalesDisponibles as $suc)
-                                <option value="{{ $suc->id }}" {{ $sucursalActivaId == $suc->id ? 'selected' : '' }}>
-                                    {{ $suc->nombre }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </form>
-                </div>
+            @if (!$panelSeguro && (Auth::user()->isSuperAdmin() || !Auth::user()->almacen_id))
+                <x-selector-sucursal id="sucursal_id_nav" class="hidden items-center gap-2 md:flex" />
             @endif
-
-            @endunless
 
             <div class="flex shrink-0 items-center gap-2 sm:gap-3">
                 @if (app(\App\Services\Modulos::class)->visible('avisos'))

@@ -16,7 +16,7 @@
 <body class="min-h-screen bg-gray-50 font-sans text-slate-900 antialiased">
     @if ($inicio)
         @include('layouts.includes.admin.navigation', ['panelSeguro' => true])
-        @include('layouts.includes.admin.sidebar')
+        @include('layouts.includes.admin.sidebar', ['panelSeguro' => true])
     @endif
 
     <main @class(['min-w-0 p-3 sm:p-5', 'mt-14 sm:ml-64' => $inicio])>

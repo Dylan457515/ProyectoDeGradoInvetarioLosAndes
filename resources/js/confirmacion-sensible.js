@@ -1,5 +1,5 @@
 const dialogo = document.querySelector('[data-confirmacion-dialogo]');
-const menu = document.querySelector('[data-menu-seguro]');
+const menu = document.querySelector('[data-menu-panel]');
 const campana = document.querySelector('[data-campana-segura]');
 
 for (const desplegable of document.querySelectorAll('[data-menu-cuenta], [data-campana-segura]')) {
@@ -64,17 +64,30 @@ document.addEventListener('submit', evento => {
 
 if (menu) {
     const lateral = document.getElementById(menu.getAttribute('aria-controls'));
+    const fondo = document.querySelector('[data-fondo-menu-panel]');
+    const compacto = window.matchMedia('(max-width: 639.98px)');
 
     function mostrarMenu(abierto) {
         menu.setAttribute('aria-expanded', String(abierto));
         lateral.classList.toggle('-translate-x-full', !abierto);
+        lateral.inert = compacto.matches && !abierto;
+        fondo.hidden = !abierto;
+        document.body.classList.toggle('menu-panel-abierto', abierto);
     }
 
+    function cerrarMenu() {
+        mostrarMenu(false);
+        menu.focus();
+    }
+
+    mostrarMenu(false);
     menu.addEventListener('click', () => mostrarMenu(menu.getAttribute('aria-expanded') === 'false'));
+    fondo.addEventListener('click', cerrarMenu);
+    compacto.addEventListener('change', () => mostrarMenu(false));
+    window.addEventListener('pagehide', () => mostrarMenu(false));
     document.addEventListener('keydown', evento => {
         if (evento.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true' && !dialogo?.open) {
-            mostrarMenu(false);
-            menu.focus();
+            cerrarMenu();
         }
     });
 }
