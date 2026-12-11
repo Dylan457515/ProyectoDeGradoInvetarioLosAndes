@@ -58,7 +58,7 @@ class AuditoriaController extends Controller
             ConsultaAuditoria::etiquetaEvento($evento),
             ConsultaAuditoria::MODULOS[$evento->modulo_afectado] ?? ConsultaAuditoria::etiqueta($evento->modulo_afectado),
             $evento->id_registro_afectado ? '#'.$evento->id_registro_afectado : '—',
-            Str::limit(implode(', ', array_column(ConsultaAuditoria::cambios($evento), 0)), 200),
+            Str::limit(implode(', ', ConsultaAuditoria::etiquetasCambios($evento)), 200),
         ])->all();
         $columnas = [
             ['Fecha en Bolivia', 'texto', 23], ['Usuario', 'texto', 24], ['Sede', 'texto', 22],

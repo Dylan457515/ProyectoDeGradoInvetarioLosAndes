@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Categorias;
 use App\Models\ConteoInventario;
 use App\Models\RegistroAuditoria;
 use App\Models\User;
@@ -136,6 +137,28 @@ class ConsultaAuditoria
 
     public static function cambios(RegistroAuditoria $registro): array
     {
+        $cambios = self::camposModificados($registro);
+        $ids = collect(Arr::only($cambios, ['categoria_id', 'categoria_padre_id']))
+            ->flatten()->filter(self::esIdCategoria(...))->unique()->all();
+        $nombres = $ids ? Categorias::whereKey($ids)->pluck('nombre', 'id')->all() : [];
+
+        return collect($cambios)->map(function (array $valores, string $campo) use ($nombres) {
+            [$anterior, $nuevo] = $valores;
+            if (in_array($campo, ['categoria_id', 'categoria_padre_id'], true)) {
+                return [self::etiqueta($campo), self::valorCategoria($anterior, $nombres), self::valorCategoria($nuevo, $nombres)];
+            }
+
+            return [self::etiqueta($campo), self::valor($anterior), self::valor($nuevo)];
+        })->values()->all();
+    }
+
+    public static function etiquetasCambios(RegistroAuditoria $registro): array
+    {
+        return array_map(self::etiqueta(...), array_keys(self::camposModificados($registro)));
+    }
+
+    private static function camposModificados(RegistroAuditoria $registro): array
+    {
         $antes = Arr::dot($registro->valores_anteriores ?? []);
         $despues = Arr::dot($registro->valores_nuevos ?? []);
         $cambios = [];
@@ -146,7 +169,7 @@ class ConsultaAuditoria
             $anterior = $antes[$campo] ?? null;
             $nuevo = $despues[$campo] ?? null;
             if ($anterior !== $nuevo || array_key_exists($campo, $antes) !== array_key_exists($campo, $despues)) {
-                $cambios[] = [self::etiqueta($campo), self::valor($anterior), self::valor($nuevo)];
+                $cambios[$campo] = [$anterior, $nuevo];
             }
         }
         return $cambios;
@@ -156,6 +179,7 @@ class ConsultaAuditoria
     {
         return match ($campo) {
             'stock_minimo' => 'Stock mínimo', 'name' => 'Nombre', 'email' => 'Correo electrónico',
+            'categoria_id' => 'Categoría', 'categoria_padre_id' => 'Categoría superior',
             'almacen_id' => 'ID de almacén', 'producto_id' => 'ID de producto', 'activo' => 'Acceso activo',
             'cantidad_balance' => 'Saldo de inventario', 'cantidad_entrada' => 'Cantidad de entrada',
             'cantidad_salida' => 'Cantidad de salida',
@@ -184,5 +208,19 @@ class ConsultaAuditoria
             $valor === [] => 'Sin elementos',
             default => (string) $valor,
         };
+    }
+
+    private static function esIdCategoria(mixed $valor): bool
+    {
+        return (is_int($valor) || is_string($valor)) && ctype_digit((string) $valor);
+    }
+
+    private static function valorCategoria(mixed $valor, array $nombres): string
+    {
+        if (!self::esIdCategoria($valor)) {
+            return self::valor($valor);
+        }
+
+        return isset($nombres[$valor]) ? "{$nombres[$valor]} (#{$valor})" : "Categoría #{$valor}";
     }
 }

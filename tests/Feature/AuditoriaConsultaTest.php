@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Livewire\Admin\Auditoria\AuditoriaIndex;
 use App\Models\Almacenes;
+use App\Models\Categorias;
 use App\Models\Reversion;
 use App\Models\User;
 use App\Models\Ventas;
@@ -73,6 +74,24 @@ class AuditoriaConsultaTest extends TestCase
 
         $bitacora->call('verDetalle', 1)->call('refrescar')->assertSet('mostrarModal', true)
             ->assertSet('registroId', 1)->assertSee('Cambios del evento #1');
+    }
+
+    public function test_el_detalle_de_auditoria_muestra_el_nombre_junto_al_id_de_la_categoria(): void
+    {
+        $this->actingAs(User::factory()->create(['rol' => User::ROLE_AUDITOR]));
+        $anterior = Categorias::create(['nombre' => 'Papelería']);
+        $nueva = Categorias::create(['nombre' => 'Material de oficina']);
+        $this->evento('productos', 28, ['categoria_id' => (string) $anterior->id], ['categoria_id' => $nueva->id]);
+        $this->evento('categorias', 34, ['categoria_padre_id' => 999], ['categoria_padre_id' => $nueva->id]);
+
+        Livewire::test(AuditoriaIndex::class)->call('verDetalle', 1)
+            ->assertSee('Categoría')
+            ->assertSee("Papelería (#{$anterior->id})")
+            ->assertSee("Material de oficina (#{$nueva->id})")
+            ->call('verDetalle', 2)
+            ->assertSee('Categoría superior')
+            ->assertSee('Categoría #999')
+            ->assertSee("Material de oficina (#{$nueva->id})");
     }
 
     public function test_el_historial_y_la_exportacion_comparten_el_alcance_del_almacen(): void
