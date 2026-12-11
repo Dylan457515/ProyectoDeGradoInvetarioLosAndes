@@ -19,8 +19,8 @@ tittle="Editar Cliente | Control"
             @csrf
             @method('PUT')
 
-            <div class="mb-4 grid grid-cols-2 gap-4">
-                <x-wire-input name="nombre" label="Nombre Completo" value="{{ old('nombre', $cliente->nombre) }}" required />
+            <div class="mb-4 grid gap-4 sm:grid-cols-2">
+                <x-nombre-cliente :value="old('nombre', $cliente->nombre)" />
                 
                 <div class="grid grid-cols-2 gap-2">
                     <x-wire-native-select label="Tipo Doc." name="identidad_id" required>
@@ -33,6 +33,7 @@ tittle="Editar Cliente | Control"
                     </x-wire-native-select>
                     <x-wire-input name="numero_documento" label="Número" value="{{ old('numero_documento', $cliente->numero_documento) }}" required />
                 </div>
+                <x-telefono-contacto :value="old('telefono', $cliente->telefono)" />
             </div>
 
             <div class="flex justify-end">

@@ -3,6 +3,7 @@
 namespace App\Actions\Fortify;
 
 use App\Models\User;
+use App\Rules\NombrePersona;
 use App\Services\AccesoUsuarios;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -24,7 +25,7 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
         }
         $cambioCorreo = ($input['email'] ?? null) !== strtolower($user->email);
         Validator::make($input, [
-            'name' => ['required', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:255', new NombrePersona],
             'email' => ['bail', 'required', 'email', 'max:255', Rule::unique('users')->ignore($user->id),
                 function ($campo, $valor, $fallar) use ($cambioCorreo) {
                     if (config('control.dominio_acceso') && $cambioCorreo) {

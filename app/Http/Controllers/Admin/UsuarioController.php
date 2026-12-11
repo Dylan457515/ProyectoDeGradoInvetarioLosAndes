@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Almacenes;
 use App\Models\User;
+use App\Rules\NombrePersona;
 use App\Services\AccesoUsuarios;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -82,7 +83,7 @@ class UsuarioController extends Controller
             $request->merge(['email' => strtolower(trim($request->input('email')))]);
         }
         $datos = $request->validate([
-            'name' => 'required|string|max:120',
+            'name' => ['required', 'string', 'max:120', new NombrePersona],
             'email' => ['bail', 'required', 'email', 'max:255', Rule::unique('users')->ignore($usuario->id),
                 function ($campo, $valor, $fallar) use ($request, $usuario) {
                     if ($usuario->email !== $valor || $request->boolean('activo')) {

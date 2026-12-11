@@ -29,6 +29,8 @@ class AdministracionControlTest extends TestCase
         ];
         $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => now()->timestamp])
             ->get(route('admin.usuarios.create'))->assertOk()->assertSee('Nuevo usuario');
+        $this->post(route('admin.usuarios.store'), [...$datos, 'name' => 'Usuario 12'])
+            ->assertSessionHasErrors('name');
         $this->post(route('admin.usuarios.store'), $datos)->assertRedirect(route('admin.usuarios.index'));
         $usuario = User::where('email', $datos['email'])->firstOrFail();
         $this->assertTrue($usuario->activo);
@@ -36,6 +38,8 @@ class AdministracionControlTest extends TestCase
         $this->actingAs($admin)->put(route('admin.usuarios.update', $admin), [
             'name' => $admin->name, 'email' => $admin->email, 'rol' => User::ROLE_SUPER_ADMIN, 'activo' => '0',
         ])->assertSessionHasErrors('activo');
+        $this->put(route('admin.usuarios.update', $usuario), [...$datos, 'name' => 'Nombre 4', 'password' => null])
+            ->assertSessionHasErrors('name');
         $this->put(route('admin.usuarios.update', $usuario), [...$datos, 'activo' => '0', 'password' => null])
             ->assertRedirect(route('admin.usuarios.index'));
         auth()->logout();

@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Models\Clientes;
 use App\Models\Identidades;
+use App\Rules\NombrePersona;
+use App\Rules\TelefonoContacto;
 use Illuminate\Http\Request;
 
 class ClienteController extends CatalogoController
@@ -27,7 +29,8 @@ class ClienteController extends CatalogoController
         $data = $request->validate([
             'identidad_id' => 'required|exists:identidades,id',
             'numero_documento' => 'required|string|max:255|unique:clientes',
-            'nombre' => 'required|string|max:255',
+            'nombre' => ['required', 'string', 'max:255', new NombrePersona],
+            'telefono' => ['nullable', 'string', 'max:255', new TelefonoContacto],
         ]);
 
         Clientes::create($data);
@@ -53,7 +56,8 @@ class ClienteController extends CatalogoController
         $data = $request->validate([
             'identidad_id' => 'required|exists:identidades,id',
             'numero_documento' => 'required|string|max:255|unique:clientes,numero_documento,' . $cliente->id,
-            'nombre' => 'required|string|max:255',
+            'nombre' => ['required', 'string', 'max:255', new NombrePersona],
+            'telefono' => ['nullable', 'string', 'max:255', new TelefonoContacto],
         ]);
 
         $cliente->update($data);

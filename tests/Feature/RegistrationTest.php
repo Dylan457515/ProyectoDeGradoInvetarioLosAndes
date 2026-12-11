@@ -39,13 +39,16 @@ class RegistrationTest extends TestCase
             $this->markTestSkipped('Registration support is not enabled.');
         }
 
-        $response = $this->post('/register', [
+        $datos = [
             'name' => 'Test User',
             'email' => 'test@example.com',
             'password' => 'password',
             'password_confirmation' => 'password',
             'terms' => Jetstream::hasTermsAndPrivacyPolicyFeature(),
-        ]);
+        ];
+        $this->post('/register', [...$datos, 'name' => 'Usuario ٢'])->assertSessionHasErrors('name');
+        $this->assertGuest();
+        $response = $this->post('/register', $datos);
 
         $this->assertAuthenticated();
         $response->assertRedirect(route('admin.dashboard', absolute: false));

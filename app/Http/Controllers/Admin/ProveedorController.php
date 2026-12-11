@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Models\Proveedores;
 use App\Models\Identidades;
+use App\Rules\TelefonoContacto;
 use Illuminate\Http\Request;
 
 class ProveedorController extends CatalogoController
@@ -27,7 +28,7 @@ class ProveedorController extends CatalogoController
             'nombre' => 'required|string|max:255',
             'direccion' => 'nullable|string|max:255',
             'email' => 'nullable|email|max:255',
-            'telefono' => 'nullable|string|max:255',
+            'telefono' => ['nullable', 'string', 'max:255', new TelefonoContacto],
         ]);
 
         $proveedor = Proveedores::create($data);
@@ -54,7 +55,7 @@ class ProveedorController extends CatalogoController
             'nombre' => 'required|string|max:255',
             'direccion' => 'nullable|string|max:255',
             'email' => 'nullable|email|max:255',
-            'telefono' => 'nullable|string|max:255',
+            'telefono' => ['nullable', 'string', 'max:255', new TelefonoContacto],
         ]);
 
         $proveedore->update($data);

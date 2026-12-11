@@ -18,8 +18,8 @@ tittle="Nuevo Cliente | Control"
         <form action="{{ route('admin.clientes.store') }}" method="POST">
             @csrf
 
-            <div class="mb-4 grid grid-cols-2 gap-4">
-                <x-wire-input name="nombre" label="Nombre Completo" value="{{ old('nombre') }}" required />
+            <div class="mb-4 grid gap-4 sm:grid-cols-2">
+                <x-nombre-cliente :value="old('nombre')" />
                 
                 <div class="grid grid-cols-2 gap-2">
                     <x-wire-native-select label="Tipo Doc." name="identidad_id" required>
@@ -32,6 +32,7 @@ tittle="Nuevo Cliente | Control"
                     </x-wire-native-select>
                     <x-wire-input name="numero_documento" label="Número" value="{{ old('numero_documento') }}" required />
                 </div>
+                <x-telefono-contacto :value="old('telefono')" />
             </div>
 
             <div class="flex justify-end">

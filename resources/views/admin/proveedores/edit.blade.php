@@ -36,7 +36,7 @@ tittle="Editar Proveedor | Inventario"
             </div>
 
             <div class="mb-4 grid grid-cols-3 gap-4">
-                <x-wire-input name="telefono" label="Teléfono" value="{{ old('telefono', $proveedore->telefono) }}" />
+                <x-telefono-contacto label="Teléfono" :value="old('telefono', $proveedore->telefono)" />
                 <x-wire-input name="email" label="Correo Electrónico" type="email" value="{{ old('email', $proveedore->email) }}" />
                 <x-wire-input name="direccion" label="Dirección" value="{{ old('direccion', $proveedore->direccion) }}" />
             </div>

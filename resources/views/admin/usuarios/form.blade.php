@@ -26,7 +26,7 @@
         @endif
         <div class="grid gap-4 sm:grid-cols-2">
             <label class="text-sm font-medium">Nombre completo
-                <input name="name" value="{{ old('name', $usuario->name) }}" required maxlength="120" class="mt-1 block w-full rounded-lg border-slate-300">
+                <input name="name" value="{{ old('name', $usuario->name) }}" required maxlength="120" pattern="{{ \App\Rules\NombrePersona::PATRON }}" title="{{ \App\Rules\NombrePersona::MENSAJE }}" class="mt-1 block w-full rounded-lg border-slate-300">
             </label>
             <label class="text-sm font-medium">Correo electrónico
                 <input name="email" type="email" value="{{ old('email', $usuario->email) }}" required maxlength="255" class="mt-1 block w-full rounded-lg border-slate-300">
