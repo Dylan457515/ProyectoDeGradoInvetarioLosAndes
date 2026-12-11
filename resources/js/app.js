@@ -1,5 +1,6 @@
 import './bootstrap';
 import './confirmacion-sensible';
+import './escaner-codigo-barras';
 import 'flowbite';
 import Swal from 'sweetalert2';
 

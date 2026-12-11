@@ -33,7 +33,7 @@ class ProductoController extends CatalogoController
             'precio' => 'required|numeric|min:0',
             'stock_minimo' => 'required|integer|min:0|max:1000000',
             'categoria_id' => 'required|exists:categorias,id',
-        ]);
+        ], ['codigo_barras.unique' => 'Este código de barras ya pertenece a otro producto.']);
 
         $data['sku'] ??= 'LA-'.Str::ulid();
         $producto = Productos::create($data);
@@ -65,7 +65,7 @@ class ProductoController extends CatalogoController
             'precio' => 'required|numeric|min:0',
             'stock_minimo' => 'required|integer|min:0|max:1000000',
             'categoria_id' => 'required|exists:categorias,id',
-        ]);
+        ], ['codigo_barras.unique' => 'Este código de barras ya pertenece a otro producto.']);
 
         $data['sku'] ??= $producto->sku ?? 'LA-'.Str::ulid();
         $producto->update($data);
