@@ -5,6 +5,12 @@ namespace Tests\Feature;
 use App\Livewire\Admin\Auditoria\AuditoriaIndex;
 use App\Models\Almacenes;
 use App\Models\Categorias;
+use App\Models\Clientes;
+use App\Models\Compras;
+use App\Models\Identidades;
+use App\Models\OrdenesCompra;
+use App\Models\Productos;
+use App\Models\Proveedores;
 use App\Models\Reversion;
 use App\Models\User;
 use App\Models\Ventas;
@@ -92,6 +98,45 @@ class AuditoriaConsultaTest extends TestCase
             ->assertSee('Categoría superior')
             ->assertSee('Categoría #999')
             ->assertSee("Material de oficina (#{$nueva->id})");
+    }
+
+    public function test_la_bitacora_muestra_nombres_y_folios_de_registros_relacionados(): void
+    {
+        $auditor = User::factory()->create(['rol' => User::ROLE_AUDITOR, 'name' => 'Alicia Auditora']);
+        $sede = Almacenes::create(['nombre' => 'Depósito Norte', 'ubicacion' => 'El Alto']);
+        $destino = Almacenes::create(['nombre' => 'Depósito Sur', 'ubicacion' => 'El Alto']);
+        $identidad = Identidades::create(['nombre' => 'Cédula de identidad']);
+        $proveedor = Proveedores::create(['nombre' => 'Distribuidora Andina', 'identidad_id' => $identidad->id, 'numero_documento' => '1']);
+        $cliente = Clientes::create(['nombre' => 'Ana Salas', 'identidad_id' => $identidad->id, 'numero_documento' => '2']);
+        $categoria = Categorias::create(['nombre' => 'Material de oficina']);
+        $producto = Productos::create(['nombre' => 'Agenda', 'categoria_id' => $categoria->id, 'precio' => 5]);
+        $datos = ['tipo_comprobante' => 1, 'correlativo' => 42, 'fecha' => now(), 'total' => 5];
+        $orden = OrdenesCompra::create($datos + ['serie' => 'OC', 'proveedor_id' => $proveedor->id]);
+        $compra = Compras::create($datos + ['serie' => 'C', 'proveedor_id' => $proveedor->id, 'almacen_id' => $sede->id]);
+        $venta = Ventas::create($datos + ['serie' => 'V', 'cliente_id' => $cliente->id, 'almacen_id' => $sede->id]);
+        $this->assertSame($compra->id, $venta->id);
+
+        $this->evento('compras', 80, despues: [
+            'almacen_id' => $sede->id, 'proveedor_id' => $proveedor->id, 'orden_compra_id' => $orden->id,
+        ]);
+        $this->evento('transferencias', 81, despues: [
+            'almacen_origen_id' => $sede->id, 'almacen_destino_id' => $destino->id, 'producto_id' => $producto->id,
+        ]);
+        $this->evento('ventas', 82, antes: ['cliente_id' => 999], despues: ['cliente_id' => $cliente->id]);
+        $this->evento('clientes', 83, despues: ['identidad_id' => $identidad->id, 'user_id' => $auditor->id]);
+        $this->evento('detalles_productos', 84,
+            ['detalles_id' => $compra->id, 'detalles_type' => Compras::class],
+            ['detalles_id' => $venta->id, 'detalles_type' => Ventas::class]);
+
+        $this->actingAs($auditor);
+        Livewire::test(AuditoriaIndex::class)
+            ->call('verDetalle', 1)->assertSee("Depósito Norte (#{$sede->id})")
+            ->assertSee("Distribuidora Andina (#{$proveedor->id})")->assertSee("OC-42 (#{$orden->id})")
+            ->call('verDetalle', 2)->assertSee('Almacén de origen')->assertSee("Depósito Norte (#{$sede->id})")
+            ->assertSee('Almacén de destino')->assertSee("Depósito Sur (#{$destino->id})")->assertSee("Agenda (#{$producto->id})")
+            ->call('verDetalle', 3)->assertSee('Cliente #999')->assertSee("Ana Salas (#{$cliente->id})")
+            ->call('verDetalle', 4)->assertSee("Cédula de identidad (#{$identidad->id})")->assertSee("Alicia Auditora (#{$auditor->id})")
+            ->call('verDetalle', 5)->assertSee("C-42 (#{$compra->id})")->assertSee("V-42 (#{$venta->id})");
     }
 
     public function test_el_historial_y_la_exportacion_comparten_el_alcance_del_almacen(): void
