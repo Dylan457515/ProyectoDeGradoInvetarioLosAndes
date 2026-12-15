@@ -34,7 +34,7 @@
             </x-wire-textarea>
 
             <div class="flex justify-end">
-                <x-button type="submit" color="primary">
+                <x-button type="submit" class="panel-boton-primario">
                     Actualizar
                 </x-button>
             </div>

@@ -4,7 +4,7 @@
 @endphp
 
 <details data-menu-cuenta class="relative ms-1">
-    <summary class="flex size-9 cursor-pointer list-none items-center justify-center rounded-full border-2 border-transparent text-slate-600 hover:border-slate-200 focus-visible:outline-2 focus-visible:outline-blue-600 [&::-webkit-details-marker]:hidden">
+    <summary class="panel-superior-control flex size-9 cursor-pointer list-none items-center justify-center rounded-full border-2 border-transparent hover:border-current focus-visible:outline-2 focus-visible:outline-current [&::-webkit-details-marker]:hidden">
         <span class="sr-only">Menú de cuenta de {{ $usuarioMenu->name }}</span>
         @if (Laravel\Jetstream\Jetstream::managesProfilePhotos())
             <img src="{{ $usuarioMenu->profile_photo_url }}" alt="" width="32" height="32" class="size-8 rounded-full object-cover">

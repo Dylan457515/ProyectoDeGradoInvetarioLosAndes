@@ -68,6 +68,37 @@ class AdministracionControlTest extends TestCase
         $this->get(route('marca.logo'))->assertOk()->assertHeader('Content-Type', 'image/png');
     }
 
+    public function test_la_apariencia_aplica_temas_globales_y_valida_colores_personalizados(): void
+    {
+        $admin = User::factory()->create(['rol' => User::ROLE_SUPER_ADMIN]);
+        $operador = User::factory()->create(['rol' => User::ROLE_VENDEDOR]);
+        $guardar = route('admin.configuracion.apariencia');
+        $css = route('admin.apariencia.estilos');
+        $volver = route('admin.configuracion.index').'#apariencia';
+
+        $this->actingAs($operador)->put($guardar, ['tema_panel' => 'esmeralda'])->assertForbidden();
+        $this->get($css)->assertOk()->assertSee('--panel-top-fondo:#ffffff', false);
+        $this->actingAs($admin)->get(route('admin.configuracion.index'))->assertOk()
+            ->assertSee('Apariencia del panel')->assertSee('Azul Corporativo')->assertSee('Personalizado');
+        $this->put($guardar, ['tema_panel' => 'esmeralda', 'boton' => '#000000'])->assertRedirect($volver);
+        $this->actingAs($operador)->get($css)->assertOk()
+            ->assertHeader('Content-Type', 'text/css; charset=UTF-8')
+            ->assertSee('--panel-top-fondo:#065f46', false)
+            ->assertSee('--panel-lateral-fondo:#064e3b', false)
+            ->assertSee('--panel-boton:#047857', false);
+
+        $this->actingAs($admin)->put($guardar, ['tema_panel' => 'personalizado', 'panel_superior' => 'red'])
+            ->assertSessionHasErrors(['panel_superior', 'panel_lateral']);
+        $this->put($guardar, ['tema_panel' => 'personalizado', 'panel_superior' => '#fafafa', 'panel_lateral' => '#202020'])
+            ->assertRedirect($volver);
+        $estilos = $this->get($css)->assertOk()
+            ->assertSee('--panel-top-fondo:#fafafa', false)
+            ->assertSee('--panel-lateral-fondo:#202020', false)
+            ->assertSee('--panel-lateral-texto:#ffffff', false)
+            ->assertSee('--panel-boton:#1d4ed8', false);
+        $this->get($css, ['If-None-Match' => $estilos->headers->get('ETag')])->assertStatus(304);
+    }
+
     public function test_exporta_pdf_excel_e_impresion_con_el_almacen_del_usuario(): void
     {
         $almacen = Almacenes::create(['nombre' => 'Mostrador QA', 'ubicacion' => 'El Alto']);

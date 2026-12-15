@@ -7,7 +7,7 @@
 
 <form action="{{ route('admin.sucursal.cambiar') }}" method="post" {{ $attributes }}>
     @csrf
-    <label for="{{ $id }}" class="block text-xs font-semibold uppercase tracking-wide text-gray-600">Sede</label>
+    <label for="{{ $id }}" class="block text-xs font-semibold uppercase tracking-wide">Sede</label>
     <select id="{{ $id }}" name="sucursal_id" onchange="this.form.requestSubmit()"
         class="max-w-full rounded-md border-gray-300 bg-gray-50 px-2 py-1 text-sm text-gray-700 focus:border-blue-500 focus:ring-blue-500">
         <option value="" @selected(!$sucursalActiva)>Vista global consolidada</option>

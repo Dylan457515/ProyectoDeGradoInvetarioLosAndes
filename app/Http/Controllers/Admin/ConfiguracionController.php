@@ -6,12 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Models\ConfiguracionesSistema;
 use App\Models\FactoresEstacionales;
 use App\Services\Ajustes;
+use App\Services\AparienciaPanel;
 use App\Services\Marca;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class ConfiguracionController extends Controller
@@ -32,6 +34,32 @@ class ConfiguracionController extends Controller
             fn () => $ajustes->guardar($datos, Ajustes::SEGURIDAD)
         ));
         return redirect(route('admin.configuracion.index').'#seguridad')->with('status', 'Política de acceso guardada.');
+    }
+
+    public function apariencia(Request $request, Ajustes $ajustes)
+    {
+        $reglas = array_map(fn ($campo) => $campo[2], Ajustes::APARIENCIA);
+        $reglas['tema_panel'] = ['required', 'string', Rule::in([...array_keys(AparienciaPanel::TEMAS), AparienciaPanel::PERSONALIZADO])];
+        $datos = $request->validate($reglas);
+        Cache::lock('configuracion-global', 20)->block(5, fn () => DB::transaction(
+            fn () => $ajustes->guardar($datos, array_intersect_key(Ajustes::APARIENCIA, $datos))
+        ));
+
+        return redirect(route('admin.configuracion.index').'#apariencia')->with('status', 'Apariencia del panel guardada.');
+    }
+
+    public function estilosPanel(Request $request, Ajustes $ajustes)
+    {
+        $declaraciones = [];
+        foreach (AparienciaPanel::variables($ajustes->valores()) as $nombre => $valor) {
+            $declaraciones[] = "--panel-{$nombre}:{$valor}";
+        }
+        $css = '.panel-tema{'.implode(';', $declaraciones).'}';
+        $respuesta = response($css, 200, ['Content-Type' => 'text/css; charset=UTF-8', 'Cache-Control' => 'private, no-cache']);
+        $respuesta->setEtag(hash('sha256', $css));
+        $respuesta->isNotModified($request);
+
+        return $respuesta;
     }
 
     public function restablecer(Request $request, Ajustes $ajustes)

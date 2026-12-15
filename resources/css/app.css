@@ -16,6 +16,67 @@
 .menu-lateral-panel {
     height: 100vh;
     height: 100dvh;
+    background: var(--panel-lateral-fondo, #ffffff);
+    color: var(--panel-lateral-texto, #374151);
+    border-color: var(--panel-lateral-borde, #e5e7eb);
+}
+
+.panel-superior {
+    background: var(--panel-top-fondo, #ffffff);
+    color: var(--panel-top-texto, #111827);
+    border-color: var(--panel-top-borde, #e5e7eb);
+}
+
+.panel-superior-control {
+    color: inherit;
+}
+
+.panel-superior-control:hover {
+    background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.panel-lateral-divisor {
+    border-color: var(--panel-lateral-borde, #e5e7eb);
+}
+
+.panel-lateral-icono {
+    color: var(--panel-lateral-icono, #6b7280);
+}
+
+.panel-lateral-enlace:is(:hover, :focus-visible, [aria-current="page"]) {
+    background: var(--panel-activo-fondo, #f3f4f6);
+    color: var(--panel-activo-texto, #111827);
+}
+
+.panel-lateral-enlace:is(:hover, :focus-visible, [aria-current="page"]) .panel-lateral-icono {
+    color: var(--panel-activo-icono, #2563eb);
+}
+
+.panel-tema :is(a, button, input[type="submit"]):is(
+    .panel-boton-primario, .ajustes-boton--primario, .bg-blue-500, .bg-blue-600, .bg-blue-700, .bg-blue-800,
+    .bg-primary-500, .bg-primary-600, .bg-primary-700
+) {
+    background-color: var(--panel-boton, #1d4ed8);
+    border-color: var(--panel-boton, #1d4ed8);
+    color: #fff;
+}
+
+.panel-tema :is(a, button, input[type="submit"]):is(
+    .panel-boton-primario, .ajustes-boton--primario, .bg-blue-500, .bg-blue-600, .bg-blue-700, .bg-blue-800,
+    .bg-primary-500, .bg-primary-600, .bg-primary-700
+):hover {
+    background-color: var(--panel-boton-hover, #1e40af);
+    border-color: var(--panel-boton-hover, #1e40af);
+}
+
+.panel-tema .ajustes-boton:not(.ajustes-boton--primario, .ajustes-boton--riesgo, .ajustes-boton--navegacion) {
+    background-color: var(--panel-boton-secundario, #ffffff);
+    border-color: var(--panel-boton-borde, #d1d5db);
+    color: var(--panel-boton, #1d4ed8);
+}
+
+.panel-tema .ajustes-boton:not(.ajustes-boton--primario, .ajustes-boton--riesgo, .ajustes-boton--navegacion):hover {
+    background-color: color-mix(in srgb, var(--panel-boton-secundario, #ffffff) 92%, var(--panel-boton, #1d4ed8));
 }
 
 body.menu-panel-abierto {

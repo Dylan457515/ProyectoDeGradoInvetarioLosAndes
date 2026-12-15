@@ -12,8 +12,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $titulo }} | {{ $identidad['nombre'] }}</title>
     <link rel="stylesheet" href="{{ \Illuminate\Support\Facades\Vite::asset('resources/css/app.css') }}">
+    @if ($inicio)<link rel="stylesheet" href="{{ route('admin.apariencia.estilos', absolute: false) }}">@endif
 </head>
-<body class="min-h-screen bg-gray-50 font-sans text-slate-900 antialiased">
+<body @class(['min-h-screen bg-gray-50 font-sans text-slate-900 antialiased', 'panel-tema' => $inicio])>
     @if ($inicio)
         @include('layouts.includes.admin.navigation', ['panelSeguro' => true])
         @include('layouts.includes.admin.sidebar', ['panelSeguro' => true])

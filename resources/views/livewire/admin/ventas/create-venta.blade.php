@@ -105,7 +105,7 @@
 
         <div class="flex justify-end gap-2">
             <x-wire-button href="{{ route('admin.ventas.index') }}" label="Cancelar" />
-            <x-wire-button wire:click="save" :disabled="!$items" green spinner="save" label="Finalizar Venta" />
+            <x-wire-button wire:click="save" :disabled="!$items" blue spinner="save" label="Finalizar Venta" />
         </div>
     </x-wire-card>
 </div>

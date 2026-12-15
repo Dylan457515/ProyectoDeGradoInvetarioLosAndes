@@ -165,11 +165,11 @@
 
 <div data-fondo-menu-panel hidden class="fixed inset-0 z-30 bg-black/40 sm:hidden" aria-hidden="true"></div>
 <aside id="logo-sidebar"
-    class="menu-lateral-panel fixed top-0 left-0 z-40 w-64 pt-20 transition-transform -translate-x-full bg-white border-r border-gray-200 sm:translate-x-0 dark:bg-gray-800 dark:border-gray-700"
+    class="menu-lateral-panel fixed top-0 left-0 z-40 w-64 pt-20 transition-transform -translate-x-full border-r sm:translate-x-0"
     aria-label="Menú de módulos">
-    <div class="h-full overflow-y-auto overscroll-contain bg-white px-3 pb-4 dark:bg-gray-800">
+    <div class="h-full overflow-y-auto overscroll-contain px-3 pb-4">
         @if (!($panelSeguro ?? false) && (auth()->user()->isSuperAdmin() || !auth()->user()->almacen_id))
-            <x-selector-sucursal id="sucursal_id_menu" class="mb-3 grid gap-1 border-b border-gray-200 pb-3 md:hidden" />
+        <x-selector-sucursal id="sucursal_id_menu" class="panel-lateral-divisor mb-3 grid gap-1 border-b pb-3 md:hidden" />
         @endif
         <ul class="space-y-2 font-medium">
             @foreach ($link as $link)
@@ -184,9 +184,9 @@
                     @else
                         @isset($link['submenu'])
                             <button type="button"
-                                class="flex items-center w-full p-2 text-base text-gray-900 transition duration-75 rounded-lg group hover:bg-gray-100 dark:text-white dark:hover:bg-gray-700"
+                                class="panel-lateral-enlace flex items-center w-full p-2 text-base transition duration-75 rounded-lg"
                                 aria-controls="dropdown-example" data-collapse-toggle="dropdown-example">
-                                <span class="w-6 h-6 inline-flex justify-center items-center text-gray-500">
+                                <span class="panel-lateral-icono w-6 h-6 inline-flex justify-center items-center">
                                     <i class="{{ $link['icon'] }} "></i>
                                 </span>
                                 <span class="flex-1 ms-3 text-left rtl:text-right whitespace-nowrap">{{ $link['name'] }}</span>
@@ -201,14 +201,14 @@
                                 @foreach ($link['submenu'] as $item)
                                     <li>
                                         <a href="{{ $item['href'] }}"
-                                            class="flex items-center w-full p-2 text-gray-900 transition duration-75 rounded-lg pl-11 group hover:bg-gray-100 dark:text-white dark:hover:bg-gray-700">{{ $item['name'] }}</a>
+                                            class="panel-lateral-enlace flex items-center w-full p-2 transition duration-75 rounded-lg pl-11">{{ $item['name'] }}</a>
                                     </li>
                                 @endforeach
                             </ul>
                         @else
                             <a href="{{ route($link['ruta']) }}" @if ($link['active']) aria-current="page" @endif
-                                class="flex items-center p-2 text-gray-900 rounded-lg dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700 group {{ $link['active'] ? 'bg-gray-100' : '' }}">
-                                <span class="w-6 h-6 inline-flex justify-center items-center text-gray-500">
+                                class="panel-lateral-enlace flex items-center p-2 rounded-lg">
+                                <span class="panel-lateral-icono w-6 h-6 inline-flex justify-center items-center">
                                     <i class="{{ $link['icon'] }} "></i>
                                 </span>
                                 <span class="ms-3">{{ $link['name'] }}</span>

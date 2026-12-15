@@ -12,7 +12,7 @@ tittle="Ventas | Control"
 
     <x-slot name="action">
         @can('registrar-ventas')
-        <x-wire-button href="{{ route('admin.ventas.create') }}" green >
+        <x-wire-button href="{{ route('admin.ventas.create') }}" blue >
             Nueva Venta
         </x-wire-button>
         @endcan

@@ -1,13 +1,13 @@
 @php
     $panelSeguro = $panelSeguro ?? false;
 @endphp
-<nav class="fixed top-0 z-50 w-full bg-white border-b border-gray-200 dark:bg-gray-800 dark:border-gray-700">
+<nav class="panel-superior fixed top-0 z-50 w-full border-b">
     <div class="px-3 py-3 lg:px-5 lg:pl-3">
         <div class="flex items-center justify-between">
             <div class="flex min-w-0 items-center justify-start rtl:justify-end">
                 <button data-menu-panel aria-expanded="false" aria-controls="logo-sidebar"
                     type="button"
-                    class="inline-flex items-center p-2 text-sm text-gray-500 rounded-lg sm:hidden hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-200 dark:text-gray-400 dark:hover:bg-gray-700 dark:focus:ring-gray-600">
+                    class="panel-superior-control inline-flex items-center p-2 text-sm rounded-lg sm:hidden focus:ring-2 focus:ring-current">
                     <span class="sr-only">Menú principal</span>
                     <svg class="w-6 h-6" aria-hidden="true" fill="currentColor" viewBox="0 0 20 20"
                         xmlns="http://www.w3.org/2000/svg">
@@ -24,7 +24,7 @@
                         <img src="{{ route('marca.logo') }}" alt="" width="36" height="36" class="h-9 w-9 rounded-lg bg-white">
                     @endif
                     <span
-                        class="truncate self-center text-lg sm:text-xl font-bold text-gray-800 dark:text-white">
+                        class="truncate self-center text-lg sm:text-xl font-bold">
                         {{ $marcaPanel->datos()['nombre'] }}
                     </span>
                 </a>
@@ -44,7 +44,7 @@
 
                 <!-- Información de Rol y Sucursal -->
                 <div class="hidden sm:flex flex-col text-right">
-                    <span class="text-xs font-bold text-gray-800 dark:text-gray-100">{{ Auth::user()->name }}</span>
+                    <span class="text-xs font-bold">{{ Auth::user()->name }}</span>
                     <span class="text-[10px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full inline-block border border-blue-200">
                         {{ Auth::user()->nombre_rol }}
                         @if(Auth::user()->almacen)

@@ -32,7 +32,7 @@ tittle="Categorías | Inventario"
             </x-wire-textarea>
 
             <div class="flex justify-end">
-                <x-button type="submit">
+                <x-button type="submit" class="panel-boton-primario">
                     Crear
                 </x-button>
             </div>

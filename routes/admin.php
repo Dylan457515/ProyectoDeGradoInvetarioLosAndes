@@ -114,9 +114,11 @@ Route::controller(AuditoriaController::class)->prefix('auditoria')->name('audito
     });
 
 // Parametrización Zero-Code y Ajustes
+Route::get('apariencia.css', [ConfiguracionController::class, 'estilosPanel'])->name('apariencia.estilos');
 Route::middleware('can:administrar-ajustes')->group(function () {
     Route::get('configuracion', [ConfiguracionController::class, 'index'])->name('configuracion.index');
     Route::put('configuracion', [ConfiguracionController::class, 'update'])->name('configuracion.update');
+    Route::put('configuracion/apariencia', [ConfiguracionController::class, 'apariencia'])->name('configuracion.apariencia');
     Route::get('configuracion/logo-original', [ConfiguracionController::class, 'original'])->name('configuracion.logo-original');
     Route::put('configuracion/factor/{factor}', [ConfiguracionController::class, 'factor'])->name('configuracion.factor');
     Route::controller(CorreoSalienteController::class)->prefix('configuracion/correo')->name('configuracion.correo.')

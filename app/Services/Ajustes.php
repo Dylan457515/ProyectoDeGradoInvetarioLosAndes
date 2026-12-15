@@ -8,6 +8,11 @@ use Illuminate\Support\Facades\Cache;
 class Ajustes
 {
     public const CACHE = 'ajustes-globales';
+    public const APARIENCIA = [
+        'tema_panel' => ['panel.tema', AparienciaPanel::PREDETERMINADO, 'required|string', 'Tema del panel'],
+        'panel_superior' => ['panel.superior', '#ffffff', ['required_if:tema_panel,personalizado', 'regex:'.AparienciaPanel::COLOR], 'Barra superior'],
+        'panel_lateral' => ['panel.lateral', '#ffffff', ['required_if:tema_panel,personalizado', 'regex:'.AparienciaPanel::COLOR], 'Menú lateral'],
+    ];
     public const SEGURIDAD = [
         'intentos_login' => ['seguridad.intentos_login', 3, 'required|integer|between:1,20', 'Intentos fallidos permitidos'],
         'minutos_bloqueo' => ['seguridad.minutos_bloqueo', 5, 'required|integer|between:1,60', 'Minutos de bloqueo'],
@@ -40,7 +45,7 @@ class Ajustes
 
     public function valores(): array
     {
-        $campos = self::CAMPOS + self::SEGURIDAD;
+        $campos = self::CAMPOS + self::SEGURIDAD + self::APARIENCIA;
         $predeterminados = array_map(fn ($campo) => $campo[1], $campos);
         $guardados = Cache::remember(self::CACHE, 3600, function () use ($campos) {
             $persistidos = ConfiguracionesSistema::whereNull('almacen_id')
@@ -65,7 +70,7 @@ class Ajustes
 
     public function restablecer(): void
     {
-        $campos = self::CAMPOS + self::SEGURIDAD;
+        $campos = self::CAMPOS + self::SEGURIDAD + self::APARIENCIA;
         $this->guardar(array_map(fn ($campo) => $campo[1], $campos), $campos);
     }
 }

@@ -96,6 +96,7 @@
             </button>
         </div>
     </form>
+    <x-ajustes-apariencia :ajustes="$ajustes" />
     @if (app(\App\Services\Modulos::class)->visible('pronostico'))
     <section id="estacionalidad" class="mt-7 scroll-mt-24 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 class="mb-4 text-lg font-semibold">Factores de estacionalidad</h2>

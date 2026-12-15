@@ -25,6 +25,7 @@
 
     <!-- Scripts -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <link rel="stylesheet" href="{{ route('admin.apariencia.estilos', absolute: false) }}">
 
     <!-- Styles -->
     @livewireStyles
@@ -32,7 +33,7 @@
     @stack('css')
 </head>
 
-<body class="font-sans antialiased bg-gray-50 overflow-x-hidden min-h-screen"
+<body class="panel-tema font-sans antialiased bg-gray-50 overflow-x-hidden min-h-screen"
     @if (config('broadcasting.default') === 'reverb' && !request()->attributes->get('control.acceso_local_demostracion'))
         data-reverb-key="{{ config('broadcasting.connections.reverb.key') }}"
             @if (app(\App\Services\Modulos::class)->visible('avisos'))

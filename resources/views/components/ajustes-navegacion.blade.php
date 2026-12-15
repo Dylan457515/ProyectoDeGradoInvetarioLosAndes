@@ -4,6 +4,7 @@
         ['identidad', 'Identidad', 'identification'],
         ['marca', 'Logo', 'photo'],
         ['operacion', 'Operación e impresión', 'printer'],
+        ['apariencia', 'Apariencia', 'paint-brush'],
     ];
     if (app(\App\Services\Modulos::class)->visible('pronostico')) {
         $secciones[] = ['estacionalidad', 'Estacionalidad', 'chart-bar'];
