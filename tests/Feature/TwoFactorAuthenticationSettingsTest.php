@@ -94,7 +94,11 @@ class TwoFactorAuthenticationSettingsTest extends TestCase
         $this->post('/logout');
         $this->post('/login', $acceso)->assertRedirect(route('two-factor.login'));
         $this->assertGuest();
-        $this->get(route('two-factor.login'))->assertOk()->assertSee('Código de verificación');
+        $this->get(route('two-factor.login'))->assertOk()
+            ->assertSee('aria-label="Identidad del sistema"', false)
+            ->assertSee('Verificación en dos pasos')
+            ->assertSee('Código de verificación')
+            ->assertSee('Usar un código de recuperación');
         $this->postJson(route('two-factor.login.store'), ['code' => 'invalido'])->assertUnprocessable();
         $this->assertGuest();
 
