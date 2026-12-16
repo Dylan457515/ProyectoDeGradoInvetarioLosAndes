@@ -138,6 +138,11 @@ class User extends Authenticatable
         return $this->rol === self::ROLE_SUPER_ADMIN;
     }
 
+    public function getAuthIdentifierForBroadcasting(): string
+    {
+        return hash_hmac('sha256', 'control:presencia:'.$this->getKey(), config('app.key'));
+    }
+
     public function puedeOperarAlmacen(int $almacen): bool
     {
         return $this->isSuperAdmin() || $this->almacen_id === null || (int) $this->almacen_id === $almacen;

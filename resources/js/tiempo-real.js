@@ -1,8 +1,8 @@
 import Echo from 'laravel-echo';
 import Pusher from 'pusher-js';
 
-export function conectarPanel({ reverbKey, reverbUsuario, reverbStock }) {
-    if (!reverbUsuario && !reverbStock) return;
+export function conectarPanel({ reverbKey, reverbUsuario, reverbStock, reverbPresencia }) {
+    if (!reverbUsuario && !reverbStock && reverbPresencia === undefined) return;
 
     window.Pusher = Pusher;
     const seguro = location.protocol === 'https:';
@@ -39,4 +39,44 @@ export function conectarPanel({ reverbKey, reverbUsuario, reverbStock }) {
             primeraConexion = false;
         });
     }
+
+    if (reverbPresencia !== undefined) conectarPresencia(echo);
+}
+
+function conectarPresencia(echo) {
+    const indicadores = document.querySelectorAll('[data-presencia-usuario]');
+    const presentes = new Set();
+
+    function mostrar(disponible) {
+        for (const indicador of indicadores) {
+            const enLinea = disponible && presentes.has(indicador.dataset.presenciaUsuario);
+            indicador.dataset.estado = enLinea ? 'en-linea' : disponible ? 'desconectado' : 'pendiente';
+            indicador.textContent = enLinea ? 'En línea' : disponible ? 'Desconectado' : 'Sin señal';
+        }
+    }
+
+    echo.join('control.presencia')
+        .here(usuarios => {
+            presentes.clear();
+            usuarios.forEach(usuario => presentes.add(usuario.identificador));
+            mostrar(true);
+        })
+        .joining(usuario => {
+            presentes.add(usuario.identificador);
+            mostrar(true);
+        })
+        .leaving(usuario => {
+            presentes.delete(usuario.identificador);
+            mostrar(true);
+        })
+        .error(() => mostrar(false));
+
+    const cliente = echo.connector.pusher;
+    cliente.connection.bind('state_change', ({ previous, current }) => {
+        if (previous === 'connected' || ['unavailable', 'failed'].includes(current)) mostrar(false);
+    });
+    window.addEventListener('pagehide', () => cliente.disconnect());
+    window.addEventListener('pageshow', evento => {
+        if (evento.persisted) cliente.connect();
+    });
 }

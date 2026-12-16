@@ -7,6 +7,8 @@ use App\Models\Almacenes;
 use App\Models\User;
 use App\Rules\NombrePersona;
 use App\Services\AccesoUsuarios;
+use App\Services\IntentosIngreso;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -15,14 +17,33 @@ use Illuminate\Validation\ValidationException;
 
 class UsuarioController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, IntentosIngreso $intentos)
     {
         $busqueda = $request->validate(['buscar' => 'nullable|string|max:100'])['buscar'] ?? '';
         $usuarios = User::with('almacen')
             ->when($busqueda, fn ($query) => $query->where(fn ($q) =>
                 $q->where('name', 'like', "%{$busqueda}%")->orWhere('email', 'like', "%{$busqueda}%")))
             ->orderBy('name')->paginate(20)->withQueryString();
-        return view('admin.usuarios.index', compact('usuarios', 'busqueda'));
+        $bloqueos = $usuarios->getCollection()->mapWithKeys(fn (User $usuario) => [
+            $usuario->id => $usuario->activo && $intentos->bloqueado($usuario->email),
+        ]);
+        return view('admin.usuarios.index', compact('usuarios', 'busqueda', 'bloqueos'));
+    }
+
+    public function desbloquear(Request $request, User $usuario, IntentosIngreso $intentos)
+    {
+        $filtros = $request->validate(['buscar' => 'nullable|string|max:100', 'page' => 'nullable|integer|min:1']);
+
+        try {
+            $desbloqueado = $intentos->desbloquear($usuario, $request->user());
+        } catch (LockTimeoutException) {
+            return to_route('admin.usuarios.index', $filtros)
+                ->withErrors(['desbloqueo' => 'Hay un intento de acceso en curso. Vuelve a intentar en unos segundos.']);
+        }
+
+        return to_route('admin.usuarios.index', $filtros)->with('status', $desbloqueado
+            ? "Se quitó el bloqueo temporal de {$usuario->name}."
+            : "{$usuario->name} ya no tiene un bloqueo temporal que se pueda quitar.");
     }
 
     public function create()

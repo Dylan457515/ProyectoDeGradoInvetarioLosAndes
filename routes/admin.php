@@ -24,6 +24,7 @@ use App\Http\Controllers\Admin\ResumenSemanalController;
 use App\Http\Controllers\Admin\CredencialesController;
 use App\Http\Controllers\Admin\CorreoSalienteController;
 use App\Http\Controllers\Admin\AvisosController;
+use App\Http\Controllers\Admin\UsuarioController;
 use Illuminate\Support\Facades\Route;
 
 // Dashboard
@@ -40,7 +41,10 @@ Route::controller(IntegracionController::class)->middleware('can:usar-api-invent
         Route::delete('integraciones/{id}', 'destroy')->whereNumber('id')->name('integraciones.destroy');
     });
 });
-Route::resource('usuarios', \App\Http\Controllers\Admin\UsuarioController::class)
+Route::post('usuarios/{usuario}/desbloquear', [UsuarioController::class, 'desbloquear'])
+    ->middleware(['can:administrar-usuarios', ConfirmarAccionSensible::class.':admin.usuarios.index'])
+    ->name('usuarios.desbloquear');
+Route::resource('usuarios', UsuarioController::class)
     ->except(['show', 'destroy'])->middleware('can:administrar-usuarios')
     ->middlewareFor(['create', 'store'], ConfirmarAccionSensible::class.':admin.usuarios.create')
     ->middlewareFor(['edit', 'update'], ConfirmarAccionSensible::class.':admin.usuarios.edit')

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Fortify;
 use Laravel\Fortify\LoginRateLimiter;
@@ -12,7 +13,37 @@ class IntentosIngreso extends LoginRateLimiter
 {
     public function tooManyAttempts(Request $request)
     {
-        return $this->limiter->tooManyAttempts($this->claveBloqueo($request), 1);
+        return $this->bloqueado((string) $request->input(Fortify::username()));
+    }
+
+    public function bloqueado(string $correo): bool
+    {
+        return $this->limiter->tooManyAttempts($this->clave($correo).':bloqueo', 1);
+    }
+
+    public function desbloquear(User $usuario, User $administrador): bool
+    {
+        $clave = $this->clave($usuario->email);
+
+        return Cache::lock($clave.':exclusion', 20)->block(3, function () use ($usuario, $administrador, $clave) {
+            if (! $usuario->activo || ! $this->bloqueado($usuario->email)) {
+                return false;
+            }
+
+            app(Auditoria::class)->registrar([
+                'almacen_id' => $usuario->almacen_id,
+                'user_id' => $administrador->id,
+                'id_registro_afectado' => $usuario->id,
+                'tipo_evento' => 'desbloqueo',
+                'modulo_afectado' => 'autenticacion',
+                'valores_anteriores' => ['bloqueo_temporal' => true],
+                'valores_nuevos' => ['bloqueo_temporal' => false],
+            ]);
+            $this->limiter->clear($clave);
+            $this->limiter->clear($clave.':bloqueo');
+
+            return true;
+        });
     }
 
     public function increment(Request $request)
@@ -61,7 +92,12 @@ class IntentosIngreso extends LoginRateLimiter
 
     protected function throttleKey(Request $request)
     {
-        $correo = Str::transliterate(Str::lower(trim((string) $request->input(Fortify::username()))));
+        return $this->clave((string) $request->input(Fortify::username()));
+    }
+
+    private function clave(string $correo): string
+    {
+        $correo = Str::transliterate(Str::lower(trim($correo)));
         return 'control:ingreso:'.hash('sha256', $correo);
     }
 

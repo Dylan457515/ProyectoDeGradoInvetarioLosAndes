@@ -70,6 +70,38 @@ class SeguridadAccesoTest extends TestCase
         $this->assertEquals(5, $valores['minutos_bloqueo']);
     }
 
+    public function test_superadministrador_quita_un_bloqueo_desde_usuarios(): void
+    {
+        $admin = User::factory()->create(['activo' => true, 'rol' => User::ROLE_SUPER_ADMIN]);
+        $usuario = User::factory()->create(['activo' => true]);
+        $otro = User::factory()->create(['activo' => true, 'rol' => User::ROLE_GERENTE]);
+        $desbloquear = route('admin.usuarios.desbloquear', $usuario);
+        $lista = route('admin.usuarios.index');
+        $correctos = ['email' => $usuario->email, 'password' => 'password'];
+
+        for ($intento = 0; $intento < 3; $intento++) {
+            foreach ([$usuario, $otro] as $cuenta) {
+                $this->postJson('/login', ['email' => $cuenta->email, 'password' => 'incorrecta'])->assertUnprocessable();
+            }
+        }
+        $this->postJson('/login', $correctos)->assertTooManyRequests();
+        $this->actingAs($otro)->post($desbloquear)->assertForbidden();
+        $this->actingAs($admin)->get($lista)->assertOk()->assertSee('Bloqueo temporal')->assertSee($desbloquear);
+        $this->postJson($desbloquear)->assertStatus(423);
+        $this->withSession(['auth.password_confirmed_at' => now()->timestamp])->post($desbloquear)->assertRedirect($lista);
+        $this->get($lista)->assertOk()->assertDontSee($desbloquear);
+        $this->post($desbloquear)->assertRedirect($lista);
+        $this->assertSame(1, DB::table('auditoria_pendiente')->where('tipo_evento', 'desbloqueo')->count());
+        $this->assertDatabaseHas('auditoria_pendiente', [
+            'tipo_evento' => 'desbloqueo', 'user_id' => $admin->id, 'id_registro_afectado' => $usuario->id,
+        ]);
+
+        auth()->logout();
+        $this->postJson('/login', ['email' => $otro->email, 'password' => 'password'])->assertTooManyRequests();
+        $this->postJson('/login', $correctos)->assertSuccessful();
+        $this->assertAuthenticatedAs($usuario);
+    }
+
     public function test_acciones_sensibles_exigen_confirmar_y_caducan(): void
     {
         $admin = User::factory()->create(['activo' => true, 'rol' => User::ROLE_SUPER_ADMIN]);

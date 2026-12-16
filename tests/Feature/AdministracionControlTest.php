@@ -47,6 +47,28 @@ class AdministracionControlTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_presencia_usa_identificadores_opacos_y_el_indicador_es_para_superadministradores(): void
+    {
+        config(['broadcasting.default' => 'reverb']);
+        require base_path('routes/channels.php');
+        $admin = User::factory()->create(['rol' => User::ROLE_SUPER_ADMIN, 'activo' => true]);
+        $usuario = User::factory()->create(['activo' => true]);
+        $inactivo = User::factory()->create(['activo' => false]);
+        $datos = ['socket_id' => '123.456', 'channel_name' => 'presence-control.presencia'];
+        $idPresencia = $usuario->getAuthIdentifierForBroadcasting();
+
+        $this->postJson('/broadcasting/auth', $datos)->assertForbidden();
+        $respuesta = $this->actingAs($usuario)->postJson('/broadcasting/auth', $datos)->assertOk();
+        $this->assertSame(['user_id' => $idPresencia, 'user_info' => ['identificador' => $idPresencia]],
+            json_decode($respuesta->json('channel_data'), true));
+        $this->get(route('admin.usuarios.index'))->assertForbidden();
+
+        $this->actingAs($admin)->get(route('admin.usuarios.index', ['buscar' => $usuario->email]))
+            ->assertOk()->assertSee('data-presencia-usuario="'.$idPresencia.'"', false);
+        $this->get(route('admin.usuarios.index', ['buscar' => $inactivo->email]))
+            ->assertOk()->assertSee('Inactivo')->assertDontSee('data-presencia-usuario', false);
+    }
+
     public function test_ajustes_guardan_imagen_encuadre_y_visibilidad(): void
     {
         Storage::fake('local');

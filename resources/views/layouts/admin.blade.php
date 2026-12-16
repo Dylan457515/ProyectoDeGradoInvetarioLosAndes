@@ -36,6 +36,7 @@
 <body class="panel-tema font-sans antialiased bg-gray-50 overflow-x-hidden min-h-screen"
     @if (config('broadcasting.default') === 'reverb' && !request()->attributes->get('control.acceso_local_demostracion'))
         data-reverb-key="{{ config('broadcasting.connections.reverb.key') }}"
+        data-reverb-presencia
             @if (app(\App\Services\Modulos::class)->visible('avisos'))
                 data-reverb-usuario="{{ auth()->id() }}"
             @endif

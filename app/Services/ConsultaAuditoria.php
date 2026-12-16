@@ -38,7 +38,8 @@ class ConsultaAuditoria
     public const EVENTOS = [
         'creacion' => 'Creación', 'actualizacion' => 'Actualización', 'eliminacion' => 'Eliminación',
         'login' => 'Inicio de sesión', 'intentos_fallidos' => 'Intentos fallidos repetidos',
-        'bloqueo' => 'Bloqueo de acceso', 'ajuste_inventario' => 'Ajuste de inventario',
+        'bloqueo' => 'Bloqueo de acceso', 'desbloqueo' => 'Desbloqueo de acceso',
+        'ajuste_inventario' => 'Ajuste de inventario',
         'vinculacion_google' => 'Vinculación con Google', 'exportacion' => 'Exportación',
     ];
 

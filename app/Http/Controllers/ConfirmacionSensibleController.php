@@ -48,7 +48,7 @@ class ConfirmacionSensibleController
         $accion = $destino === $request->session()->get('url.intended') ? ($contexto['accion'] ?? null) : null;
 
         return match ($accion) {
-            'admin.usuarios.create', 'admin.usuarios.edit' => ['Usuarios', route('admin.usuarios.index')],
+            'admin.usuarios.index', 'admin.usuarios.create', 'admin.usuarios.edit' => ['Usuarios', route('admin.usuarios.index')],
             'admin.integraciones.index' => ['Integraciones API', route('admin.integraciones.index')],
             'admin.conteos.show' => ['Conteo físico', $destino],
             'admin.reversiones.show' => ['Devoluciones y anulaciones', $destino],
