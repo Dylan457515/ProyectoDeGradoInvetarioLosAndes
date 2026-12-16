@@ -12,7 +12,8 @@ class CuentaApiActiva
     public function handle(Request $request, Closure $next): Response
     {
         $usuario = $request->user();
-        abort_unless(AccesoUsuarios::puedeAutenticarse($usuario) && AccesoUsuarios::correoAdmitido($usuario->email), 403);
+        abort_unless(AccesoUsuarios::puedeAutenticarse($usuario, permitirDemoWeb: false)
+            && AccesoUsuarios::correoAdmitido($usuario->email), 403);
         return $next($request);
     }
 }

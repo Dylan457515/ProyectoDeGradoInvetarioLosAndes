@@ -97,6 +97,7 @@ class User extends Authenticatable
             'activo' => 'boolean',
             'version_acceso' => 'integer',
             'demo_acceso' => 'boolean',
+            'demo_acceso_web' => 'boolean',
         ];
     }
 

@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Laravel\Fortify\Actions\EnableTwoFactorAuthentication;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\AbstractProvider;
@@ -21,6 +23,34 @@ class AccesoGmailTest extends TestCase
     {
         parent::setUp();
         config(['control.dominio_acceso' => 'gmail.com']);
+    }
+
+    public function test_habilitacion_de_demo_web_renueva_la_clave_y_conserva_la_restriccion_de_correo(): void
+    {
+        $demo = User::factory()->create([
+            'email' => 'auditor.qa@gmail.com', 'rol' => User::ROLE_AUDITOR, 'demo_acceso' => true,
+        ]);
+        $real = User::factory()->create(['email' => 'persona.qa@gmail.com']);
+        $claveReal = $real->password;
+        $this->postJson('/login', ['email' => $demo->email, 'password' => 'password'])->assertUnprocessable();
+
+        $this->assertSame(0, Artisan::call('control:habilitar-demo-web'));
+        [$correo, $clave] = explode("\t", trim(Artisan::output()));
+        $this->assertSame($demo->email, $correo);
+        $this->assertSame($claveReal, $real->fresh()->password);
+        $this->assertSame(User::ROLE_AUDITOR, $demo->fresh()->rol);
+        $this->assertTrue($demo->fresh()->demo_acceso);
+        $this->assertSame(0, Artisan::call('control:habilitar-demo-web'));
+        $this->assertEmpty(trim(Artisan::output()));
+
+        Notification::fake();
+        $demo->fresh()->sendPasswordResetNotification('token-de-prueba');
+        Notification::assertNothingSent();
+
+        $this->postJson('/login', ['email' => $correo, 'password' => 'password'])->assertUnprocessable();
+        $this->postJson('/login', ['email' => $correo, 'password' => $clave])->assertSuccessful();
+        $this->assertAuthenticatedAs($demo);
+        $this->get('/admin')->assertOk();
     }
 
     public function test_admin_anterior_puede_migrar_su_correo_y_luego_solo_ingresan_cuentas_gmail(): void

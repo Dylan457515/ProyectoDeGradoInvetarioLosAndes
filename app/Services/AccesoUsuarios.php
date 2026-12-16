@@ -24,9 +24,10 @@ class AccesoUsuarios
         }
     }
 
-    public static function puedeAutenticarse(User $usuario): bool
+    public static function puedeAutenticarse(User $usuario, bool $permitirDemoWeb = true): bool
     {
-        return $usuario->activo && (!$usuario->demo_acceso || self::sitioDemoLocal(request()))
+        return $usuario->activo && (!$usuario->demo_acceso || self::sitioDemoLocal(request())
+            || ($permitirDemoWeb && $usuario->demo_acceso_web))
             && (self::correoAdmitido($usuario->email) || self::puedeMigrar($usuario));
     }
 
@@ -49,9 +50,11 @@ class AccesoUsuarios
     public function actualizar(User $usuario, ?string $sesion = null): void
     {
         if ($usuario->isDirty('email')) {
-            $usuario->forceFill(['google_sub' => null, 'email_verified_at' => null, 'demo_acceso' => false]);
+            $usuario->forceFill([
+                'google_sub' => null, 'email_verified_at' => null, 'demo_acceso' => false, 'demo_acceso_web' => false,
+            ]);
         }
-        $revocar = $usuario->isDirty(['activo', 'rol', 'almacen_id', 'email', 'password']);
+        $revocar = $usuario->isDirty(['activo', 'rol', 'almacen_id', 'email', 'password', 'demo_acceso_web']);
         if ($revocar) {
             $usuario->forceFill(['version_acceso' => $usuario->version_acceso + 1, 'remember_token' => Str::random(60)]);
         }
