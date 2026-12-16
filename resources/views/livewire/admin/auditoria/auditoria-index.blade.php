@@ -172,6 +172,12 @@
                     <div><dt class="text-slate-600">Usuario</dt><dd class="font-medium">{{ $detalle->user?->name ?? ($detalle->user_id ? 'Usuario #'.$detalle->user_id : 'Sistema') }}</dd></div>
                     <div><dt class="text-slate-600">Sucursal</dt><dd class="font-medium">{{ $detalle->almacen?->nombre ?? ($detalle->almacen_id ? 'Almacén #'.$detalle->almacen_id : 'Global') }}</dd></div>
                     <div><dt class="text-slate-600">Origen</dt><dd class="font-medium">{{ ConsultaAuditoria::etiqueta($detalle->origen) }}{{ $detalle->direccion_ip ? ' · '.$detalle->direccion_ip : '' }}</dd></div>
+                    @if ($detalle->tipo_evento === 'login')
+                        <div class="sm:col-span-2">
+                            <dt class="text-slate-600">Dispositivo</dt>
+                            <dd class="font-medium">{{ \App\Services\DispositivoAcceso::resumen($detalle->agente_usuario) }}</dd>
+                        </div>
+                    @endif
                 </dl>
                 @if ($cambios)
                     <div class="relative overflow-x-auto rounded-lg border border-slate-200">

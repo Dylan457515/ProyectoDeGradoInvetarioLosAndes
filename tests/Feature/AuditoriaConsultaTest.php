@@ -82,6 +82,25 @@ class AuditoriaConsultaTest extends TestCase
             ->assertSet('registroId', 1)->assertSee('Cambios del evento #1');
     }
 
+    public function test_solo_el_detalle_de_inicio_de_sesion_muestra_el_dispositivo(): void
+    {
+        $auditor = User::factory()->create(['rol' => User::ROLE_AUDITOR]);
+        $this->evento('autenticacion', $auditor->id, user: $auditor->id);
+        $this->evento('autenticacion', $auditor->id, user: $auditor->id);
+        $this->evento('productos', 1, despues: ['precio' => 12]);
+        $tabla = DB::connection('auditoria')->table('registro_auditoria');
+        (clone $tabla)->whereIn('id', [1, 2])->update(['tipo_evento' => 'login']);
+        (clone $tabla)->where('id', 1)->update([
+            'agente_usuario' => 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36',
+        ]);
+
+        $this->actingAs($auditor);
+        Livewire::test(AuditoriaIndex::class)->assertDontSee('Celular · Android · Chrome')
+            ->call('verDetalle', 1)->assertSee('Dispositivo')->assertSee('Celular · Android · Chrome')
+            ->call('verDetalle', 2)->assertSee('Sin información de dispositivo')
+            ->call('verDetalle', 3)->assertDontSee('Sin información de dispositivo');
+    }
+
     public function test_el_detalle_de_auditoria_muestra_el_nombre_junto_al_id_de_la_categoria(): void
     {
         $this->actingAs(User::factory()->create(['rol' => User::ROLE_AUDITOR]));
