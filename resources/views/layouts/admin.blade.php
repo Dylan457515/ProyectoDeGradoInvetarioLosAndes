@@ -76,6 +76,9 @@
         @endif
 
         <main class="w-full max-w-full min-w-0">
+            @session('aviso_acceso')
+                <p role="status" class="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">{{ $value }}</p>
+            @endsession
             {{ $slot }}
         </main>
 

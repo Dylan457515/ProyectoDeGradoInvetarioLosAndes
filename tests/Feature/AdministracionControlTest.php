@@ -47,6 +47,24 @@ class AdministracionControlTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_el_auditor_vuelve_al_panel_al_abrir_usuarios_desde_el_navegador(): void
+    {
+        $auditor = User::factory()->create(['rol' => User::ROLE_AUDITOR]);
+        $usuarios = route('admin.usuarios.index');
+        $inicio = route('admin.dashboard');
+        $navegador = [
+            'Accept' => 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+            'Sec-Fetch-Mode' => 'navigate',
+        ];
+
+        $this->get($usuarios, $navegador)->assertRedirect(route('login'));
+        $this->post(route('login'), ['email' => $auditor->email, 'password' => 'password'], $navegador)
+            ->assertRedirect($usuarios);
+        $this->get($usuarios, $navegador)->assertRedirect($inicio);
+        $this->get($inicio, $navegador)->assertOk()->assertSee('Esta sección no está disponible para tu cuenta.');
+        $this->getJson($usuarios)->assertForbidden();
+    }
+
     public function test_presencia_usa_identificadores_opacos_y_el_indicador_es_para_superadministradores(): void
     {
         config(['broadcasting.default' => 'reverb']);

@@ -5,6 +5,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable as Excepcion;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -31,4 +32,15 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->dontFlash(['cf-turnstile-response', 'secreto']);
         $exceptions->shouldRenderJsonWhen(fn (Request $request, Excepcion $error) =>
             $request->is('api/*') || $request->expectsJson());
+        $exceptions->render(function (HttpExceptionInterface $error, Request $request) {
+            if ($error->getStatusCode() === 403 && $request->isMethod('GET')
+                && $request->routeIs('admin.*') && !$request->routeIs('admin.dashboard')
+                && $request->user() && !$request->expectsJson()
+                && $request->header('Sec-Fetch-Mode') === 'navigate') {
+                return to_route('admin.dashboard')->with('aviso_acceso',
+                    'Esta sección no está disponible para tu cuenta. Puedes abrir las secciones de tu menú.');
+            }
+
+            return null;
+        });
     })->create();
