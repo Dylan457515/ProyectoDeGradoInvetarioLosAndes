@@ -18,10 +18,8 @@ tittle="Ventas | Control"
         @endcan
     </x-slot>
 
-    <div class="mb-4 rounded-xl border border-slate-200 bg-white p-4">
-        <x-validation-errors class="mb-2" />
-        <x-exportar-reportes :ruta="route('admin.reportes.indice', 'ventas')" :periodo="true" />
-    </div>
-    @livewire('admin.datatables.venta-table')
+    <x-filtros-reporte :ruta="route('admin.ventas.index')" :exportar="route('admin.reportes.indice', 'ventas')"
+        :filtros="$filtros" :alcance="['almacen' => $almacen]" :total="$total" buscar="Serie, número o cliente" />
+    @livewire('admin.datatables.venta-table', ['filtros' => $filtros])
 
 </x-admin-layout>

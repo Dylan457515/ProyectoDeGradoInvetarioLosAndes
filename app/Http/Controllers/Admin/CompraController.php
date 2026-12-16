@@ -4,14 +4,19 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Compras;
+use App\Services\FiltrosReporte;
 use Illuminate\Http\Request;
 
 class CompraController extends Controller
 {
     // Listar compras
-    public function index()
+    public function index(Request $request)
     {
-        return view('admin.compras.index');
+        $filtros = $request->validate(FiltrosReporte::reglas($request));
+        $almacen = $request->user()->almacen_id ?? session('sucursal_activa_id');
+        $total = FiltrosReporte::documentos('compras', $almacen, $filtros)->count();
+
+        return view('admin.compras.index', compact('filtros', 'almacen', 'total'));
     }
 
     // Formulario de creación

@@ -7,11 +7,11 @@ use App\Models\Almacenes;
 use App\Models\Compras;
 use App\Models\Ventas;
 use App\Services\ArchivoReporte;
+use App\Services\FiltrosReporte;
 use App\Services\Kardex;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class ReporteController extends Controller
@@ -26,9 +26,7 @@ class ReporteController extends Controller
             'formato' => 'required|in:pdf,xlsx,imprimir',
             'almacen' => 'nullable|integer|exists:almacenes,id',
             'producto' => 'nullable|integer|exists:productos,id',
-            'buscar' => 'nullable|string|max:100',
-            'desde' => 'nullable|date_format:Y-m-d',
-            'hasta' => ['nullable', 'date_format:Y-m-d', Rule::when($request->filled('desde'), 'after_or_equal:desde')],
+            ...FiltrosReporte::reglas($request),
         ]);
         $almacen = $request->user()->almacen_id ?? ($filtro['almacen'] ?? session('sucursal_activa_id'));
         $contexto = $almacen ? Almacenes::find($almacen)?->nombre : 'Todos los almacenes';
@@ -56,7 +54,7 @@ class ReporteController extends Controller
             $columnas = [['Fecha','fecha',22], ['Producto','texto',31], ['Almacén','texto',24], ['Movimiento','texto',30],
                 ['Entrada','entero',13], ['Salida','entero',10], ['Saldo','entero',10], ['Costo promedio','costo',18], ['Valor saldo (Bs.)','dinero',19]];
             $query = $kardex->movimientos($almacen, $filtro['producto'] ?? null);
-            $filas = $this->periodo($query, $filtro, 'created_at')->limit($limite + 1)->get()
+            $filas = FiltrosReporte::periodo($query, $filtro, 'created_at')->limit($limite + 1)->get()
                 ->map(fn ($fila) => [$fila->created_at, $fila->Productos->nombre, $fila->Almacenes->nombre, $fila->detalle,
                     (int) $fila->cantidad_entrada, (int) $fila->cantidad_salida, (int) $fila->cantidad_balance,
                     (float) $fila->costo_balance, (float) $fila->total_balance])->all();
@@ -69,9 +67,8 @@ class ReporteController extends Controller
             $titulo = $esVenta ? 'Reporte de ventas' : 'Reporte de compras';
             $columnas = [['Fecha','fecha',23], ['Comprobante','texto',23], [$esVenta ? 'Cliente' : 'Proveedor','texto',34],
                 ['Almacén','texto',26], ['Total (Bs.)','dinero',20]];
-            $query = ($esVenta ? Ventas::query() : Compras::query())->with([$tercero, 'Almacenes'])
-                ->when($almacen, fn ($q) => $q->where('almacen_id', $almacen));
-            $filas = $this->periodo($query, $filtro, 'fecha')->orderByDesc('fecha')->orderByDesc('id')
+            $filas = FiltrosReporte::documentos($reporte, $almacen, $filtro)->with([$tercero, 'Almacenes'])
+                ->orderByDesc('fecha')->orderByDesc('id')
                 ->limit($limite + 1)->get()
                 ->map(fn ($fila) => [CarbonImmutable::parse($fila->fecha), "{$fila->serie}-{$fila->correlativo}",
                     $fila->{$tercero}?->nombre, $fila->Almacenes->nombre, (float) $fila->total])->all();
@@ -113,9 +110,4 @@ class ReporteController extends Controller
         return $archivo->entregar($formato, $titulo, $contexto, $columnas, $filas, 'Total: Bs. '.number_format($documento->total, 2));
     }
 
-    private function periodo($query, array $filtros, string $campo)
-    {
-        return $query->when($filtros['desde'] ?? null, fn ($q, $fecha) => $q->where($campo, '>=', CarbonImmutable::parse($fecha)->startOfDay()))
-            ->when($filtros['hasta'] ?? null, fn ($q, $fecha) => $q->where($campo, '<', CarbonImmutable::parse($fecha)->startOfDay()->addDay()));
-    }
 }

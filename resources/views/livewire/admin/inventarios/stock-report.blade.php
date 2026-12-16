@@ -6,6 +6,7 @@
             </div>
             <x-exportar-reportes :ruta="route('admin.reportes.indice', 'existencias')" :filtros="['buscar' => $search]" />
         </div>
+        <p class="mb-3 text-sm font-semibold text-slate-700">{{ count($reporte) }} {{ count($reporte) === 1 ? 'producto coincide' : 'productos coinciden' }} · {{ count($reporte) * $almacenes->count() }} registros por almacén en la exportación</p>
 
         <div class="overflow-x-auto border rounded-lg">
             <table class="min-w-full divide-y divide-gray-200">

@@ -1,16 +1,11 @@
 <x-admin-layout tittle="Kárdex | Control" :breadcrumbs="[['name' => 'Kárdex perpetuo']]">
-    <div class="mb-4 rounded-xl border border-slate-200 bg-white p-4">
-        <x-validation-errors class="mb-2" />
-        <x-exportar-reportes :ruta="route('admin.reportes.indice', 'kardex')"
-            :filtros="['producto' => request('producto'), 'almacen' => $almacen]" :periodo="true" />
-    </div>
-    <x-wire-card title="Kárdex perpetuo">
-        <form class="mb-5 flex gap-3 flex-wrap items-end" method="get">
+    <x-filtros-reporte :ruta="route('admin.inventarios.kardex')" :exportar="route('admin.reportes.indice', 'kardex')"
+        :filtros="$filtros" :alcance="['almacen' => $almacen]" :total="$movimientos->total()">
             <label class="text-sm">Producto
                 <select name="producto" class="block rounded-lg border-gray-300">
                     <option value="">Todos</option>
                     @foreach ($productos as $producto)
-                        <option value="{{ $producto->id }}" @selected(request('producto') == $producto->id)>{{ $producto->nombre }}</option>
+                        <option value="{{ $producto->id }}" @selected(($filtros['producto'] ?? null) == $producto->id)>{{ $producto->nombre }}</option>
                     @endforeach
                 </select>
             </label>
@@ -22,8 +17,8 @@
                     @endforeach
                 </select>
             </label>
-            <x-wire-button type="submit" blue label="Filtrar" />
-        </form>
+    </x-filtros-reporte>
+    <x-wire-card title="Kárdex perpetuo">
         <div class="overflow-x-auto">
             <table class="w-full divide-y divide-gray-200 whitespace-nowrap text-sm">
                 <thead class="bg-gray-50 text-left">

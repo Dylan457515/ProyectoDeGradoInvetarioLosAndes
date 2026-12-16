@@ -5,17 +5,23 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Ventas;
 use App\Services\Marca;
+use App\Services\FiltrosReporte;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use BaconQrCode\Writer;
+use Illuminate\Http\Request;
 
 class VentaController extends Controller
 {
     // Listado de ventas
-    public function index()
+    public function index(Request $request)
     {
-        return view('admin.ventas.index');
+        $filtros = $request->validate(FiltrosReporte::reglas($request));
+        $almacen = $request->user()->almacen_id ?? session('sucursal_activa_id');
+        $total = FiltrosReporte::documentos('ventas', $almacen, $filtros)->count();
+
+        return view('admin.ventas.index', compact('filtros', 'almacen', 'total'));
     }
 
     // Formulario de nueva venta

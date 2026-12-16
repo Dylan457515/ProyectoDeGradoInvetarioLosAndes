@@ -18,10 +18,8 @@ tittle="Compras | Inventario"
         @endcan
     </x-slot>
 
-    <div class="mb-4 rounded-xl border border-slate-200 bg-white p-4">
-        <x-validation-errors class="mb-2" />
-        <x-exportar-reportes :ruta="route('admin.reportes.indice', 'compras')" :periodo="true" />
-    </div>
-    @livewire('admin.datatables.compra-table')
+    <x-filtros-reporte :ruta="route('admin.compras.index')" :exportar="route('admin.reportes.indice', 'compras')"
+        :filtros="$filtros" :alcance="['almacen' => $almacen]" :total="$total" buscar="Serie, número, proveedor o almacén" />
+    @livewire('admin.datatables.compra-table', ['filtros' => $filtros])
 
 </x-admin-layout>

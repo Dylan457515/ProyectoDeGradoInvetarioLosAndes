@@ -20,7 +20,7 @@ class StockReport extends Component
         // Obtener el último registro de inventario para cada producto en cada almacén
         $query = Productos::with(['Categorias']);
 
-        if ($this->search) {
+        if (filled($this->search)) {
             $query->where('nombre', 'like', '%' . $this->search . '%')
                   ->orWhere('sku', 'like', '%' . $this->search . '%');
         }

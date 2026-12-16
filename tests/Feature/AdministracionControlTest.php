@@ -9,6 +9,7 @@ use App\Models\FactoresEstacionales;
 use App\Models\Inventarios;
 use App\Models\Productos;
 use App\Models\User;
+use App\Models\Ventas;
 use App\Services\Ajustes;
 use App\Services\Marca;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -156,6 +157,37 @@ class AdministracionControlTest extends TestCase
         $xlsx = $this->get($ruta('xlsx'))->assertOk()
             ->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         $this->assertStringStartsWith('PK', $xlsx->streamedContent());
+    }
+
+    public function test_las_listas_y_reportes_aplican_el_mismo_periodo_y_busqueda(): void
+    {
+        $almacen = Almacenes::create(['nombre' => 'Mostrador', 'ubicacion' => 'El Alto']);
+        $categoria = Categorias::create(['nombre' => 'Papelería']);
+        $producto = Productos::create(['nombre' => 'Archivador', 'precio' => 15, 'categoria_id' => $categoria->id, 'sku' => 'KAR-01']);
+        $identidad = \App\Models\Identidades::create(['nombre' => 'CI']);
+        $datos = ['identidad_id' => $identidad->id, 'numero_documento' => '920011', 'nombre' => 'Alto Horizonte'];
+        $proveedor = \App\Models\Proveedores::create($datos);
+        $cliente = \App\Models\Clientes::create($datos);
+        $this->actingAs(User::factory()->create(['rol' => User::ROLE_SUPER_ADMIN, 'almacen_id' => $almacen->id]));
+
+        foreach (['2026-12-16 23:59:59', '2026-12-17 00:00:00'] as $indice => $fecha) {
+            $comprobante = ['tipo_comprobante' => 1, 'serie' => ['DENTRO', 'FUERA'][$indice], 'correlativo' => 1,
+                'fecha' => $fecha, 'almacen_id' => $almacen->id, 'total' => 15];
+            $compra = Compras::create([...$comprobante, 'proveedor_id' => $proveedor->id]);
+            Ventas::create([...$comprobante, 'cliente_id' => $cliente->id]);
+            Inventarios::insert(['producto_id' => $producto->id, 'almacen_id' => $almacen->id,
+                'inventariable_type' => Compras::class, 'inventariable_id' => $compra->id, 'detalle' => $comprobante['serie'],
+                'cantidad_entrada' => 1, 'cantidad_balance' => $indice + 1, 'created_at' => $fecha, 'updated_at' => $fecha]);
+        }
+
+        $periodo = ['desde' => '2026-12-16', 'hasta' => '2026-12-16'];
+        foreach (['compras' => 'admin.compras.index', 'ventas' => 'admin.ventas.index', 'kardex' => 'admin.inventarios.kardex'] as $reporte => $ruta) {
+            $filtros = $reporte === 'kardex' ? [...$periodo, 'producto' => $producto->id] : [...$periodo, 'buscar' => 'Horizonte'];
+            $this->get(route($ruta, $filtros))->assertOk()->assertSee('1 registro coincide')->assertSee('DENTRO')->assertDontSee('FUERA');
+            $this->get(route('admin.reportes.indice', ['reporte' => $reporte, 'formato' => 'imprimir', ...$filtros]))
+                ->assertOk()->assertSee('1 registros')->assertSee('DENTRO')->assertDontSee('FUERA');
+        }
+        $this->get(route('admin.ventas.index', [...$periodo, 'buscar' => 'Inexistente']))->assertOk()->assertSee('0 registros coinciden');
     }
 
     public function test_genera_el_pdf_del_kardex_con_2500_movimientos(): void
