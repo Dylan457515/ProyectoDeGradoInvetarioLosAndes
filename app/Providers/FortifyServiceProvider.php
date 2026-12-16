@@ -52,6 +52,7 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::updateUserProfileInformationUsing(UpdateUserProfileInformation::class);
         Fortify::updateUserPasswordsUsing(UpdateUserPassword::class);
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
+        Fortify::loginView(fn () => response()->view('auth.login')->header('Cache-Control', 'no-store'));
         Fortify::resetPasswordView(fn (Request $request) => response()->view('auth.reset-password', compact('request'))
             ->header('Cache-Control', 'private, no-store')->header('Referrer-Policy', 'no-referrer'));
         ResetPassword::toMailUsing(function ($usuario, string $token): MailMessage {

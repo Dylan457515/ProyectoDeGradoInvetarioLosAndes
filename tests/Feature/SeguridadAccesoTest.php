@@ -13,6 +13,24 @@ class SeguridadAccesoTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_login_con_token_caducado_muestra_un_formulario_nuevo_sin_iniciar_sesion(): void
+    {
+        $this->app->detectEnvironment(fn () => 'local');
+        $usuario = User::factory()->create(['activo' => true]);
+        $datos = ['email' => $usuario->email, 'password' => 'password'];
+
+        $this->post('/login', [...$datos, '_token' => 'token-caducado'])->assertRedirect(route('login'));
+        $this->assertGuest();
+        $formulario = $this->get('/login')->assertOk()
+            ->assertSee('La página de acceso caducó. Vuelve a ingresar tu correo y contraseña.');
+        $this->assertStringContainsString('no-store', $formulario->headers->get('Cache-Control'));
+        $this->postJson('/login', [...$datos, '_token' => 'token-caducado'])->assertStatus(419);
+        $this->assertGuest();
+
+        $this->post('/login', [...$datos, '_token' => session()->token()])->assertRedirect();
+        $this->assertAuthenticatedAs($usuario);
+    }
+
     public function test_bloquea_el_correo_al_tercer_fallo_y_espera_desde_el_ultimo_fallo(): void
     {
         Cache::put(Ajustes::CACHE, ['nombre' => 'Control'], 3600);

@@ -1,6 +1,7 @@
 <x-pantalla-acceso titulo="Iniciar sesión">
     <x-validation-errors class="mb-4" />
     @session('status')<p class="mb-5 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900" role="status">{{ $value }}</p>@endsession
+    @session('aviso_sesion')<p class="mb-5 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950" role="status">{{ $value }}</p>@endsession
     <form method="post" action="{{ route('login') }}" class="space-y-5">
         @csrf
         @php

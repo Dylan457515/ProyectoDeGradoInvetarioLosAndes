@@ -33,6 +33,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(fn (Request $request, Excepcion $error) =>
             $request->is('api/*') || $request->expectsJson());
         $exceptions->render(function (HttpExceptionInterface $error, Request $request) {
+            if ($error->getStatusCode() === 419 && $request->routeIs('login.store') && !$request->expectsJson()) {
+                return to_route('login')->with('aviso_sesion',
+                    'La página de acceso caducó. Vuelve a ingresar tu correo y contraseña.');
+            }
+
             if ($error->getStatusCode() === 403 && $request->isMethod('GET')
                 && $request->routeIs('admin.*') && !$request->routeIs('admin.dashboard')
                 && $request->user() && !$request->expectsJson()
