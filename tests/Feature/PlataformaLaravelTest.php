@@ -12,6 +12,8 @@ use App\Services\AvisosOperativos;
 use App\Services\DemandaPredictorService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Laravel\Pulse\Contracts\Storage;
+use Laravel\Pulse\Entry;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -148,6 +150,22 @@ class PlataformaLaravelTest extends TestCase
         foreach (['control.stock.todo', 'control.stock.'.$this->otraSede->id, 'control.usuarios.'.$otraPersona->id] as $canal) {
             $this->postJson('/broadcasting/auth', ['socket_id' => '123.456', 'channel_name' => 'private-'.$canal])->assertForbidden();
         }
+    }
+
+    public function test_pulse_muestra_solicitudes_aunque_no_haya_eventos_lentos(): void
+    {
+        config(['pulse.enabled' => true]);
+        $administrador = $this->operador(User::ROLE_SUPER_ADMIN);
+        $clave = (string) $administrador->id;
+        app(Storage::class)->store(collect([
+            (new Entry(now()->subMinutes(5)->timestamp, 'user_request', $clave))->count(),
+            (new Entry(now()->subHours(3)->timestamp, 'user_request', $clave))->count(),
+        ]));
+
+        $this->actingAs($administrador)->get('/pulse')->assertOk()->assertSee('Resumen de rendimiento');
+        Livewire::test(\App\Livewire\Admin\RendimientoResumen::class)
+            ->assertViewHas('solicitudes', 1)->assertViewHas('solicitudesLentas', 0)->assertViewHas('excepciones', 0)
+            ->set('period', '6_hours')->assertViewHas('solicitudes', 2);
     }
 
     private function operador(string $rol): User
