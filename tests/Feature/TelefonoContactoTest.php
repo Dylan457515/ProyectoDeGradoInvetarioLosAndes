@@ -42,4 +42,29 @@ class TelefonoContactoTest extends TestCase
             ->assertSessionHasErrors('telefono');
         $this->assertDatabaseHas($tabla, ['id' => $registro->id, 'telefono' => '+591 7055-1234']);
     }
+
+    public function test_el_telefono_de_usuario_es_opcional_y_se_puede_editar(): void
+    {
+        $this->actingAs(User::factory()->create(['rol' => User::ROLE_SUPER_ADMIN]))
+            ->withSession(['auth.password_confirmed_at' => now()->timestamp]);
+        $datos = ['name' => 'María Soto', 'email' => 'maria.qa@gmail.com', 'rol' => User::ROLE_VENDEDOR, 'activo' => '1'];
+        $clave = ['password' => 'TemporalPrueba21!', 'password_confirmation' => 'TemporalPrueba21!'];
+        $lista = route('admin.usuarios.index');
+
+        $this->get(route('admin.usuarios.create'))->assertOk()->assertSee('Teléfono (opcional)')->assertSee('type="tel"', false);
+        $this->post(route('admin.usuarios.store'), [...$datos, ...$clave, 'telefono' => '70AB1234'])
+            ->assertSessionHasErrors('telefono');
+        $this->post(route('admin.usuarios.store'), [...$datos, ...$clave])->assertRedirect($lista);
+        $usuario = User::where('email', $datos['email'])->firstOrFail();
+        $this->assertNull($usuario->telefono);
+        $actualizar = route('admin.usuarios.update', $usuario);
+
+        $this->put($actualizar, [...$datos, 'telefono' => '+591 7055-1234'])->assertRedirect($lista);
+        $this->get(route('admin.usuarios.edit', $usuario))->assertOk()->assertSee('+591 7055-1234');
+        $this->put($actualizar, $datos)->assertRedirect($lista);
+        $this->assertSame('+591 7055-1234', $usuario->fresh()->telefono);
+        $this->assertArrayNotHasKey('telefono', $usuario->fresh()->toArray());
+        $this->put($actualizar, [...$datos, 'telefono' => ''])->assertRedirect($lista);
+        $this->assertNull($usuario->fresh()->telefono);
+    }
 }

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Almacenes;
 use App\Models\User;
 use App\Rules\NombrePersona;
+use App\Rules\TelefonoContacto;
 use App\Services\AccesoUsuarios;
 use App\Services\IntentosIngreso;
 use Illuminate\Contracts\Cache\LockTimeoutException;
@@ -112,6 +113,7 @@ class UsuarioController extends Controller
                     }
                 }],
             'rol' => ['required', Rule::in(array_keys(User::roles()))],
+            'telefono' => ['nullable', 'string', 'max:255', new TelefonoContacto],
             'almacen_id' => 'nullable|exists:almacenes,id',
             'activo' => 'required|boolean',
             'password' => [$usuario->exists ? 'nullable' : 'required', 'confirmed', Password::min(10), 'max:72'],

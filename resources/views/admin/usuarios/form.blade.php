@@ -32,6 +32,7 @@
                 <input name="email" type="email" value="{{ old('email', $usuario->email) }}" required maxlength="255" class="mt-1 block w-full rounded-lg border-slate-300">
                 @if (config('control.dominio_acceso')) <span class="mt-1 block text-xs text-slate-600">Usa una dirección {{ '@'.config('control.dominio_acceso') }}.</span> @endif
             </label>
+            <x-telefono-contacto label="Teléfono (opcional)" :value="old('telefono', $usuario->telefono)" />
             <label class="text-sm font-medium">Rol
                 <select name="rol" class="mt-1 block w-full rounded-lg border-slate-300">
                     @foreach ($roles as $id => $rol)

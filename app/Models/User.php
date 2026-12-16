@@ -54,6 +54,7 @@ class User extends Authenticatable
     protected $fillable = [
         'name',
         'email',
+        'telefono',
         'password',
         'rol',
         'almacen_id',
@@ -67,6 +68,7 @@ class User extends Authenticatable
      */
     protected $hidden = [
         'password',
+        'telefono',
         'remember_token',
         'two_factor_recovery_codes',
         'two_factor_secret',
