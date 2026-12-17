@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Controller;
 use App\Models\Identidades;
 use Illuminate\Http\Request;
 
-class IdentidadController extends CatalogoController
+class IdentidadController extends Controller
 {
     public function index()
     {
@@ -51,20 +52,6 @@ class IdentidadController extends CatalogoController
             'icon' => 'success',
             'title' => '¡Identidad actualizada!',
             'text' => "El tipo de identidad '{$identidade->nombre}' ha sido actualizado.",
-        ]);
-
-        return redirect()->route('admin.identidades.index');
-    }
-
-    public function destroy(Identidades $identidade)
-    {
-        if (!$this->eliminarRegistro($identidade)) {
-            return redirect()->route('admin.identidades.index');
-        }
-
-        session()->flash('swal', [
-            'icon' => 'success',
-            'title' => '¡Identidad eliminada!',
         ]);
 
         return redirect()->route('admin.identidades.index');

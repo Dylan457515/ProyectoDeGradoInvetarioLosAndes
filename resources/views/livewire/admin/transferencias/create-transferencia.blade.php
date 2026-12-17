@@ -73,6 +73,9 @@
 
         <!-- Selección de Productos y Detalle -->
         <div class="lg:col-span-2 space-y-4">
+            <x-input-error for="almacen_origen_id" />
+            <x-input-error for="almacen_destino_id" />
+            <x-input-error for="items" />
             <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm space-y-4">
                 <h3 class="text-xs font-bold text-gray-700 uppercase tracking-wider border-b border-gray-100 pb-2">
                     Añadir Artículos a Transferir
@@ -88,6 +91,7 @@
                                 <option value="{{ $prod->id }}">{{ $prod->codigo }} - {{ $prod->nombre }}</option>
                             @endforeach
                         </select>
+                        <x-input-error for="producto_id" class="mt-1" />
                         @if($producto_id && $almacen_origen_id)
                             <span class="text-[10px] text-blue-600 font-semibold block mt-1">
                                 Stock disponible en origen: {{ $stock_disponible }} unidades

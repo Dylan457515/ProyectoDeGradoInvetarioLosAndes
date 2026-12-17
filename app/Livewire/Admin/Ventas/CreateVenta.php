@@ -59,7 +59,7 @@ class CreateVenta extends Component
 
     public function updatedProductoId()
     {
-        $this->precio = $this->producto_id ? Productos::whereKey($this->producto_id)->value('precio') : null;
+        $this->precio = $this->producto_id ? Productos::activos()->whereKey($this->producto_id)->value('precio') : null;
         $this->checkStock();
     }
 
@@ -83,7 +83,7 @@ class CreateVenta extends Component
         Gate::authorize('registrar-ventas');
         $this->validate([
             'almacen_id' => 'required',
-            'producto_id' => 'required|integer|exists:productos,id',
+            'producto_id' => 'required|integer|exists:productos,id,archivado_en,NULL',
             'cantidad' => 'required|integer|min:1|max:1000000',
         ]);
 
@@ -133,15 +133,16 @@ class CreateVenta extends Component
             'solicitud' => 'required|uuid',
             'fecha' => 'required|date|before_or_equal:today',
             'observacion' => 'nullable|string|max:255',
-            'cliente_id' => 'required|exists:clientes,id',
-            'almacen_id' => 'required|exists:almacenes,id',
+            'cliente_id' => 'required|exists:clientes,id,archivado_en,NULL',
+            'almacen_id' => 'required|exists:almacenes,id,archivado_en,NULL',
             'items' => 'required|array|min:1',
         ], ['solicitud.required' => 'Vuelve a abrir el formulario de venta para actualizar el comprobante.']);
 
         abort_unless(! auth()->user()->almacen_id || auth()->user()->almacen_id == $this->almacen_id, 403);
         try {
             DB::beginTransaction();
-            Almacenes::lockForUpdate()->findOrFail($this->almacen_id);
+            Almacenes::bloquearActivos([$this->almacen_id], 'almacen_id');
+            Clientes::bloquearActivos([$this->cliente_id], 'cliente_id');
             if (DB::table('ventas')->where('solicitud_uuid', $this->solicitud)->exists()) {
                 DB::commit();
 
@@ -157,9 +158,9 @@ class CreateVenta extends Component
             }
             $kardex = app(Kardex::class);
             if (Gate::allows('modificar-precio-venta')) {
-                $kardex->bloquearProductos($this->items);
+                Productos::bloquearActivos(array_column($this->items, 'producto_id'), 'items');
             } else {
-                $precios = Productos::whereKey(array_column($this->items, 'producto_id'))
+                $precios = Productos::activos()->whereKey(array_column($this->items, 'producto_id'))
                     ->orderBy('id')->lockForUpdate()->pluck('precio', 'id');
                 foreach ($this->items as $item) {
                     $vigente = $precios->get($item['producto_id']);
@@ -257,9 +258,9 @@ class CreateVenta extends Component
     public function render()
     {
         return view('livewire.admin.ventas.create-venta', [
-            'clientes' => Clientes::all(),
-            'almacenes' => Almacenes::when(auth()->user()->almacen_id, fn ($query, $id) => $query->whereKey($id))->get(),
-            'productos' => Productos::all(),
+            'clientes' => Clientes::activos()->get(),
+            'almacenes' => Almacenes::activos()->when(auth()->user()->almacen_id, fn ($query, $id) => $query->whereKey($id))->get(),
+            'productos' => Productos::activos()->get(),
             'serieVenta' => ConfiguracionesSistema::obtener('ventas.serie_predeterminada', 'V001'),
             'puedeModificarPrecio' => Gate::allows('modificar-precio-venta'),
         ]);

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\CategoriaController;
+use App\Http\Controllers\Admin\CatalogoController;
 use App\Http\Controllers\Admin\ProductoController;
 use App\Http\Controllers\Admin\AlmacenController;
 use App\Http\Controllers\Admin\IdentidadController;
@@ -51,16 +52,18 @@ Route::resource('usuarios', UsuarioController::class)
     ->parameters(['usuarios' => 'usuario']);
 
 // Mantenimientos
-Route::resource('categorias', CategoriaController::class)->except(['show'])->middlewareFor(['create', 'store', 'edit', 'update', 'destroy'], 'can:gestionar-catalogos');
-Route::resource('productos', ProductoController::class)->except(['show'])->middlewareFor(['create', 'store', 'edit', 'update', 'destroy'], 'can:gestionar-catalogos');
-Route::resource('almacenes', AlmacenController::class)->except(['show'])->middlewareFor(['create', 'store', 'edit', 'update', 'destroy'], 'can:gestionar-catalogos');
-Route::resource('identidades', IdentidadController::class)->except(['show'])->middlewareFor(['create', 'store', 'edit', 'update', 'destroy'], 'can:gestionar-catalogos');
-Route::resource('proveedores', ProveedorController::class)->except(['show'])
+Route::patch('catalogos/{catalogo}/{id}/archivo', [CatalogoController::class, 'cambiarArchivo'])
+    ->whereNumber('id')->middleware('can:gestionar-catalogos')->name('catalogos.archivo');
+Route::resource('categorias', CategoriaController::class)->except(['show', 'destroy'])->middlewareFor(['create', 'store', 'edit', 'update'], 'can:gestionar-catalogos');
+Route::resource('productos', ProductoController::class)->except(['show', 'destroy'])->middlewareFor(['create', 'store', 'edit', 'update'], 'can:gestionar-catalogos');
+Route::resource('almacenes', AlmacenController::class)->except(['show', 'destroy'])->middlewareFor(['create', 'store', 'edit', 'update'], 'can:gestionar-catalogos');
+Route::resource('identidades', IdentidadController::class)->except(['show', 'destroy'])->middlewareFor(['create', 'store', 'edit', 'update'], 'can:gestionar-catalogos');
+Route::resource('proveedores', ProveedorController::class)->except(['show', 'destroy'])
     ->middlewareFor('index', 'can:consultar-compras')
-    ->middlewareFor(['create', 'store', 'edit', 'update', 'destroy'], 'can:gestionar-catalogos');
-Route::resource('clientes', ClienteController::class)->except(['show'])
+    ->middlewareFor(['create', 'store', 'edit', 'update'], 'can:gestionar-catalogos');
+Route::resource('clientes', ClienteController::class)->except(['show', 'destroy'])
     ->middlewareFor('index', 'can:consultar-ventas')
-    ->middlewareFor(['create', 'store', 'edit', 'update', 'destroy'], 'can:gestionar-catalogos');
+    ->middlewareFor(['create', 'store', 'edit', 'update'], 'can:gestionar-catalogos');
 
 // Movimientos
 Route::resource('compras', CompraController::class)->only(['index', 'create', 'show'])
@@ -163,7 +166,7 @@ Route::middleware('can:administrar-ajustes')->group(function () {
 
 // Contexto Multi-Sucursal
 Route::post('cambiar-sucursal', function (\Illuminate\Http\Request $request) {
-    $request->validate(['sucursal_id' => 'nullable|exists:almacenes,id']);
+    $request->validate(['sucursal_id' => 'nullable|exists:almacenes,id,archivado_en,NULL']);
     abort_if($request->user()->almacen_id && $request->sucursal_id != $request->user()->almacen_id, 403);
     session(['sucursal_activa_id' => $request->sucursal_id]);
     return back();

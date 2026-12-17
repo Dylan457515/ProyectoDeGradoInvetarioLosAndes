@@ -47,9 +47,9 @@ class CreateTransferencia extends Component
         $this->solicitud = (string) Str::uuid();
         if (request()->query('preparar') === '1') {
             $datos = request()->validate([
-                'origen' => 'required|integer|exists:almacenes,id',
-                'destino' => 'required|integer|exists:almacenes,id|different:origen',
-                'producto' => 'required|integer|exists:productos,id',
+                'origen' => 'required|integer|exists:almacenes,id,archivado_en,NULL',
+                'destino' => 'required|integer|exists:almacenes,id,archivado_en,NULL|different:origen',
+                'producto' => 'required|integer|exists:productos,id,archivado_en,NULL',
                 'cantidad' => 'required|integer|min:1|max:2147483647',
             ]);
             $usuario = auth()->user();
@@ -92,9 +92,9 @@ class CreateTransferencia extends Component
     public function addItem()
     {
         $this->validate([
-            'almacen_origen_id' => 'required|exists:almacenes,id',
-            'almacen_destino_id' => 'required|exists:almacenes,id|different:almacen_origen_id',
-            'producto_id' => 'required|exists:productos,id',
+            'almacen_origen_id' => 'required|exists:almacenes,id,archivado_en,NULL',
+            'almacen_destino_id' => 'required|exists:almacenes,id,archivado_en,NULL|different:almacen_origen_id',
+            'producto_id' => 'required|exists:productos,id,archivado_en,NULL',
             'cantidad' => 'required|integer|min:1',
         ]);
 
@@ -137,8 +137,8 @@ class CreateTransferencia extends Component
         Gate::authorize('mover-inventario');
         $this->validate([
             'fecha' => 'required|date',
-            'almacen_origen_id' => 'required|exists:almacenes,id',
-            'almacen_destino_id' => 'required|exists:almacenes,id|different:almacen_origen_id',
+            'almacen_origen_id' => 'required|exists:almacenes,id,archivado_en,NULL',
+            'almacen_destino_id' => 'required|exists:almacenes,id,archivado_en,NULL|different:almacen_origen_id',
             'items' => 'required|array|min:1',
         ]);
         abort_unless(auth()->user()->puedeOperarAlmacen((int) $this->almacen_origen_id), 403);
@@ -153,7 +153,8 @@ class CreateTransferencia extends Component
             }
 
             $kardex = app(Kardex::class);
-            $kardex->bloquearProductos($this->items);
+            Almacenes::bloquearActivos([$this->almacen_origen_id, $this->almacen_destino_id], 'almacen_origen_id');
+            Productos::bloquearActivos(array_column($this->items, 'producto_id'), 'items');
 
             $fechaCompleta = Carbon::parse($this->fecha)->setTimeFrom(now());
 
@@ -263,9 +264,9 @@ class CreateTransferencia extends Component
     {
         return view('livewire.admin.transferencias.create-transferencia', [
             'serieTransferencia' => self::SERIE,
-            'almacenes' => Almacenes::all(),
-            'origenes' => Almacenes::when(auth()->user()->limiteAlmacen(), fn ($query, $id) => $query->whereKey($id))->get(),
-            'productos' => Productos::all(),
+            'almacenes' => Almacenes::activos()->get(),
+            'origenes' => Almacenes::activos()->when(auth()->user()->limiteAlmacen(), fn ($query, $id) => $query->whereKey($id))->get(),
+            'productos' => Productos::activos()->get(),
         ]);
     }
 }

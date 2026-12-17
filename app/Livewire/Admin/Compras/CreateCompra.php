@@ -55,7 +55,7 @@ class CreateCompra extends Component
     public function addItem()
     {
         $this->validate([
-            'producto_id' => 'required|exists:productos,id',
+            'producto_id' => 'required|exists:productos,id,archivado_en,NULL',
             'cantidad' => 'required|integer|min:1|max:1000000',
             'precio' => 'required|numeric|min:0|max:99999999.99|decimal:0,2',
         ]);
@@ -97,8 +97,8 @@ class CreateCompra extends Component
             'referencia_proveedor' => 'nullable|string|max:64',
             'fecha' => 'required|date|before_or_equal:today',
             'observacion' => 'nullable|string|max:255',
-            'proveedor_id' => 'required|exists:proveedores,id',
-            'almacen_id' => 'required|exists:almacenes,id',
+            'proveedor_id' => 'required|exists:proveedores,id,archivado_en,NULL',
+            'almacen_id' => 'required|exists:almacenes,id,archivado_en,NULL',
             'items' => 'required|array|min:1',
         ]);
 
@@ -106,7 +106,8 @@ class CreateCompra extends Component
         try {
             DB::beginTransaction();
             Comprobantes::bloquearNumeracion('compras');
-            Proveedores::lockForUpdate()->findOrFail($this->proveedor_id);
+            Proveedores::bloquearActivos([$this->proveedor_id], 'proveedor_id');
+            Almacenes::bloquearActivos([$this->almacen_id], 'almacen_id');
             if (Compras::where('solicitud_uuid', $this->solicitud)->exists()) {
                 DB::commit();
 
@@ -114,7 +115,7 @@ class CreateCompra extends Component
             }
 
             $kardex = app(Kardex::class);
-            $kardex->bloquearProductos($this->items);
+            Productos::bloquearActivos(array_column($this->items, 'producto_id'), 'items');
 
             $fechaCompleta = Carbon::parse($this->fecha)->setTimeFrom(now());
 
@@ -194,9 +195,9 @@ class CreateCompra extends Component
     {
         return view('livewire.admin.compras.create-compra', [
             'serieCompra' => Comprobantes::serieCompra(),
-            'proveedores' => Proveedores::all(),
-            'almacenes' => Almacenes::when(auth()->user()->almacen_id, fn ($query, $id) => $query->whereKey($id))->get(),
-            'productos' => Productos::all(),
+            'proveedores' => Proveedores::activos()->get(),
+            'almacenes' => Almacenes::activos()->when(auth()->user()->almacen_id, fn ($query, $id) => $query->whereKey($id))->get(),
+            'productos' => Productos::activos()->get(),
         ]);
     }
 }

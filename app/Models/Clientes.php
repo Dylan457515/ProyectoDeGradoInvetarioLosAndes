@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Archivable;
 use Illuminate\Database\Eloquent\Model;
 
 class Clientes extends Model
 {
+    use Archivable;
+
         protected $fillable = [
         'identidad_id',
         'numero_documento',

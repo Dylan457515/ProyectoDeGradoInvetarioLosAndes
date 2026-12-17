@@ -22,18 +22,18 @@ class ConteoInventarioController
 
         return view('admin.operaciones.conteos', [
             'conteos' => $conteos,
-            'almacenes' => Almacenes::when($almacen, fn ($query) => $query->whereKey($almacen))->orderBy('nombre')->get(),
-            'productos' => Productos::orderBy('nombre')->get(['id', 'nombre', 'sku']),
+            'almacenes' => Almacenes::activos()->when($almacen, fn ($query) => $query->whereKey($almacen))->orderBy('nombre')->get(),
+            'productos' => Productos::activos()->orderBy('nombre')->get(['id', 'nombre', 'sku']),
         ]);
     }
 
     public function store(Request $request, Kardex $kardex)
     {
         $datos = $request->validate([
-            'almacen_id' => 'required|integer|exists:almacenes,id',
+            'almacen_id' => 'required|integer|exists:almacenes,id,archivado_en,NULL',
             'motivo' => 'required|string|max:500',
             'lineas' => 'required|array|min:1|max:100',
-            'lineas.*.producto_id' => 'required|integer|distinct|exists:productos,id',
+            'lineas.*.producto_id' => 'required|integer|distinct|exists:productos,id,archivado_en,NULL',
             'lineas.*.cantidad' => 'required|integer|min:0|max:1000000',
             'lineas.*.costo' => 'nullable|numeric|min:0|max:999999.9999|decimal:0,4',
         ]);
@@ -41,7 +41,8 @@ class ConteoInventarioController
         abort_unless($request->user()->puedeOperarAlmacen($almacen), 403);
 
         $conteo = DB::transaction(function () use ($request, $datos, $almacen, $kardex) {
-            $kardex->bloquearProductos($datos['lineas']);
+            Almacenes::bloquearActivos([$almacen], 'almacen_id');
+            Productos::bloquearActivos(array_column($datos['lineas'], 'producto_id'), 'lineas');
             $conteo = ConteoInventario::create([
                 'almacen_id' => $almacen, 'user_id' => $request->user()->id, 'motivo' => $datos['motivo'], 'estado' => 'pendiente',
             ]);

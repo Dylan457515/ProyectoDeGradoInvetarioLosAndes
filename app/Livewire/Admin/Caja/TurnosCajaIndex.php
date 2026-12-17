@@ -24,20 +24,20 @@ class TurnosCajaIndex extends Component
 
     public function mount(): void
     {
-        $this->almacen_id = auth()->user()->limiteAlmacen() ?? session('sucursal_activa_id') ?? Almacenes::first()?->id;
+        $this->almacen_id = auth()->user()->limiteAlmacen() ?? session('sucursal_activa_id') ?? Almacenes::activos()->first()?->id;
     }
 
     public function abrirTurno(): void
     {
         Gate::authorize('operar-caja');
         $this->validate([
-            'almacen_id' => 'required|integer|exists:almacenes,id',
+            'almacen_id' => 'required|integer|exists:almacenes,id,archivado_en,NULL',
             'turno' => 'required|in:manana,tarde,completo',
             'monto_apertura' => 'required|numeric|min:0|max:99999999.99|decimal:0,2',
         ]);
         abort_unless(auth()->user()->puedeOperarAlmacen((int) $this->almacen_id), 403);
         DB::transaction(function () {
-            Almacenes::lockForUpdate()->findOrFail($this->almacen_id);
+            Almacenes::bloquearActivos([$this->almacen_id], 'almacen_id');
             if (TurnosCaja::where('almacen_id', $this->almacen_id)->where('estado', 'abierto')->exists()) {
                 throw ValidationException::withMessages(['almacen_id' => 'Ya existe un turno abierto en esta sede.']);
             }
@@ -85,7 +85,7 @@ class TurnosCajaIndex extends Component
     {
         Gate::authorize('operar-caja');
         $limite = auth()->user()->limiteAlmacen();
-        $almacenes = Almacenes::when($limite, fn ($query) => $query->whereKey($limite))->orderBy('nombre')->get();
+        $almacenes = Almacenes::activos()->when($limite, fn ($query) => $query->whereKey($limite))->orderBy('nombre')->get();
         $seleccionado = $limite ?? $this->almacen_id;
         $turnos = TurnosCaja::with(['almacen', 'user'])->where('almacen_id', $seleccionado);
         $turnoActivo = (clone $turnos)->where('estado', 'abierto')->latest('abierto_en')->first();

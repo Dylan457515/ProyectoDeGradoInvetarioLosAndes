@@ -60,7 +60,7 @@ class DemandaPredictorService
         $labels = array_map(fn ($mes) => $mes->translatedFormat('M Y'), [...array_slice($meses, 0, 12), ...array_slice($meses, 13)]);
         $factores = FactoresEstacionales::where('estado', 'activo')->get();
 
-        $proyecciones = Productos::orderBy('nombre')->get()->map(function (Productos $producto) use ($meses, $labels, $ventas, $factores, $almacenId) {
+        $proyecciones = Productos::activos()->orderBy('nombre')->get()->map(function (Productos $producto) use ($meses, $labels, $ventas, $factores, $almacenId) {
             $serie = $ventas->get($producto->id, collect())->pluck('unidades', 'periodo');
             $historial = [];
             $coeficientes = [];

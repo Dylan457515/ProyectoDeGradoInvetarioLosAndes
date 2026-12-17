@@ -27,6 +27,8 @@ class IdentidadTable extends DataTableComponent
             Column::make("Nombre", "nombre")
                 ->searchable()
                 ->sortable(),
+            Column::make("Estado", "archivado_en")
+                ->format(fn ($fecha) => $fecha ? 'Archivado' : 'Activo'),
             Column::make("Acciones")
                 ->hideIf(auth()->user()->cannot('gestionar-catalogos'))
                 ->label(function($row){

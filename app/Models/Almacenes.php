@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Archivable;
 use Illuminate\Database\Eloquent\Model;
 
 class Almacenes extends Model
 {
+    use Archivable;
+
     public function getConnectionName()
     {
         return config('database.default');

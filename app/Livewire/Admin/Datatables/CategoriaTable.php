@@ -31,6 +31,8 @@ class CategoriaTable extends DataTableComponent
             Column::make("Descripcion", "descripcion")
                 ->sortable(),
 
+            Column::make("Estado", "archivado_en")
+                ->format(fn ($fecha) => $fecha ? 'Archivado' : 'Activo'),
             Column::make("Acciones")
                 ->hideIf(auth()->user()->cannot('gestionar-catalogos'))
                 ->label(function($row){

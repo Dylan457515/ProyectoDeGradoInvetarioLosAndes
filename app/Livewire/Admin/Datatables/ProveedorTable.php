@@ -34,6 +34,8 @@ class ProveedorTable extends DataTableComponent
                 ->sortable(),
             Column::make("Teléfono", "telefono")
                 ->searchable(),
+            Column::make("Estado", "archivado_en")
+                ->format(fn ($fecha) => $fecha ? 'Archivado' : 'Activo'),
             Column::make("Acciones")
                 ->hideIf(auth()->user()->cannot('gestionar-catalogos'))
                 ->label(function($row){

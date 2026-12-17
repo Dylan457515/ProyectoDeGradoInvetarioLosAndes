@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Archivable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Productos extends Model
 {
-
+    use Archivable;
     use HasFactory;
 
     protected $fillable = [

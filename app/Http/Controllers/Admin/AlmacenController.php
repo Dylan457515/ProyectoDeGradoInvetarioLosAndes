@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Controller;
 use App\Models\Almacenes;
 use Illuminate\Http\Request;
 
-class AlmacenController extends CatalogoController
+class AlmacenController extends Controller
 {
     // Listar almacenes
     public function index()
@@ -61,32 +62,5 @@ class AlmacenController extends CatalogoController
         ]);
 
         return redirect()->route('admin.almacenes.edit', $almacene);
-    }
-
-    // Eliminar almacén
-    public function destroy(Almacenes $almacene)
-    {
-        // Validar stock existente
-        if ($almacene->inventarios()->count()) {
-            session()->flash('swal', [
-                'icon' => 'error',
-                'title' => '¡No se puede eliminar!',
-                'text' => "El almacén '{$almacene->nombre}' no se puede eliminar porque tiene registros de inventario asociados.",
-            ]);
-
-            return redirect()->route('admin.almacenes.index');
-        }
-
-        if (!$this->eliminarRegistro($almacene)) {
-            return redirect()->route('admin.almacenes.index');
-        }
-
-        session()->flash('swal', [
-            'icon' => 'success',
-            'title' => '¡Almacén eliminado!',
-            'text' => "El almacén '{$almacene->nombre}' ha sido eliminado exitosamente.",
-        ]);
-
-        return redirect()->route('admin.almacenes.index');
     }
 }

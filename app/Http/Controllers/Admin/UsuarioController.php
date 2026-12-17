@@ -59,7 +59,13 @@ class UsuarioController extends Controller
 
     public function store(Request $request)
     {
-        User::create($this->datos($request, new User));
+        $datos = $this->datos($request, new User);
+        DB::transaction(function () use ($datos) {
+            if (!empty($datos['almacen_id'])) {
+                Almacenes::bloquearActivos([$datos['almacen_id']], 'almacen_id');
+            }
+            User::create($datos);
+        }, 3);
         return to_route('admin.usuarios.index')->with('status', 'Usuario creado.');
     }
 
@@ -67,6 +73,9 @@ class UsuarioController extends Controller
     {
         $datos = $this->datos($request, $usuario);
         DB::transaction(function () use ($request, $usuario, $datos, $acceso) {
+            if (!empty($datos['almacen_id']) && $datos['activo']) {
+                Almacenes::bloquearActivos([$datos['almacen_id']], 'almacen_id');
+            }
             $bloqueados = User::where(fn ($query) => $query->where('rol', User::ROLE_SUPER_ADMIN)
                 ->orWhere('id', $usuario->id))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             $actor = $bloqueados->get($request->user()->id);
@@ -94,7 +103,9 @@ class UsuarioController extends Controller
     {
         return view('admin.usuarios.form', [
             'usuario' => $usuario,
-            'almacenes' => Almacenes::orderBy('nombre')->get(),
+            'almacenes' => Almacenes::where(fn ($query) => $query->activos()
+                ->when($usuario->almacen_id, fn ($sedes) => $sedes->orWhere('id', $usuario->almacen_id)))
+                ->orderBy('nombre')->get(),
             'roles' => User::roles(),
         ]);
     }
@@ -114,7 +125,11 @@ class UsuarioController extends Controller
                 }],
             'rol' => ['required', Rule::in(array_keys(User::roles()))],
             'telefono' => ['nullable', 'string', 'max:255', new TelefonoContacto],
-            'almacen_id' => 'nullable|exists:almacenes,id',
+            'almacen_id' => ['nullable', Rule::exists('almacenes', 'id')->where(function ($query) use ($request, $usuario) {
+                $query->where(fn ($sedes) => $sedes->whereNull('archivado_en')
+                    ->when(!$request->boolean('activo') && $usuario->almacen_id,
+                        fn ($permitidas) => $permitidas->orWhere('id', $usuario->almacen_id)));
+            })],
             'activo' => 'required|boolean',
             'password' => [$usuario->exists ? 'nullable' : 'required', 'confirmed', Password::min(10), 'max:72'],
         ]);

@@ -31,9 +31,9 @@ class OrdenCompraController
             'ordenes' => $ordenes,
             'ordenesAtrasadas' => $plazos->evaluarPendientes(CarbonImmutable::today(), $almacen, $ordenes->pluck('id')->all())
                 ->where('atrasada', true)->pluck('orden_id')->flip(),
-            'almacenes' => Almacenes::when($almacen, fn ($query) => $query->whereKey($almacen))->orderBy('nombre')->get(),
-            'proveedores' => Proveedores::orderBy('nombre')->get(),
-            'productos' => Productos::orderBy('nombre')->get(['id', 'nombre', 'sku']),
+            'almacenes' => Almacenes::activos()->when($almacen, fn ($query) => $query->whereKey($almacen))->orderBy('nombre')->get(),
+            'proveedores' => Proveedores::activos()->orderBy('nombre')->get(),
+            'productos' => Productos::activos()->orderBy('nombre')->get(['id', 'nombre', 'sku']),
             'almacenSugerido' => $almacen ?? ($request->integer('almacen_id') ?: $request->session()->get('sucursal_activa_id')),
             'proveedorSugerido' => $request->integer('proveedor_id'),
         ]);
@@ -42,18 +42,21 @@ class OrdenCompraController
     public function store(Request $request)
     {
         $datos = $request->validate([
-            'almacen_id' => 'required|integer|exists:almacenes,id',
-            'proveedor_id' => 'required|integer|exists:proveedores,id',
+            'almacen_id' => 'required|integer|exists:almacenes,id,archivado_en,NULL',
+            'proveedor_id' => 'required|integer|exists:proveedores,id,archivado_en,NULL',
             'observacion' => 'nullable|string|max:255',
             'fecha_entrega_prevista' => 'nullable|date_format:Y-m-d|after_or_equal:today',
             'lineas' => 'required|array|min:1|max:100',
-            'lineas.*.producto_id' => 'required|integer|distinct|exists:productos,id',
+            'lineas.*.producto_id' => 'required|integer|distinct|exists:productos,id,archivado_en,NULL',
             'lineas.*.cantidad' => 'required|integer|min:1|max:1000000',
             'lineas.*.precio' => 'required|numeric|min:0|max:999999.99|decimal:0,2',
         ]);
         abort_unless($request->user()->puedeOperarAlmacen($datos['almacen_id']), 403);
         $total = $this->total($datos['lineas']);
         $orden = DB::transaction(function () use ($datos, $total) {
+            Proveedores::bloquearActivos([$datos['proveedor_id']], 'proveedor_id');
+            Almacenes::bloquearActivos([$datos['almacen_id']], 'almacen_id');
+            Productos::bloquearActivos(array_column($datos['lineas'], 'producto_id'), 'lineas');
             $orden = OrdenesCompra::create([
                 'tipo_comprobante' => 1, 'serie' => 'OC', 'correlativo' => 0, 'fecha' => now(),
                 'proveedor_id' => $datos['proveedor_id'], 'almacen_id' => $datos['almacen_id'],

@@ -2,11 +2,12 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Controller;
 use App\Models\Categorias;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
-class CategoriaController extends CatalogoController
+class CategoriaController extends Controller
 {
     /**
      * Display a listing of the resource.
@@ -21,7 +22,7 @@ class CategoriaController extends CatalogoController
      */
     public function create()
     {
-        $padres = Categorias::whereNull('categoria_padre_id')->orderBy('nombre')->get();
+        $padres = Categorias::activos()->whereNull('categoria_padre_id')->orderBy('nombre')->get();
         return view('admin.categorias.create', compact('padres'));
     }
 
@@ -33,7 +34,7 @@ class CategoriaController extends CatalogoController
         $data = $request->validate([
             'nombre' => 'required|string|max:255|unique:categorias',
             'descripcion' => 'nullable|string|max:1000',
-            'categoria_padre_id' => ['nullable', Rule::exists('categorias', 'id')->whereNull('categoria_padre_id')],
+            'categoria_padre_id' => ['nullable', Rule::exists('categorias', 'id')->whereNull('categoria_padre_id')->whereNull('archivado_en')],
         ]);
 
         $categoria = Categorias::create($data);
@@ -52,7 +53,7 @@ class CategoriaController extends CatalogoController
      */
     public function edit(Categorias $categoria)
     {
-        $padres = Categorias::whereNull('categoria_padre_id')->whereKeyNot($categoria->id)->orderBy('nombre')->get();
+        $padres = Categorias::activos()->whereNull('categoria_padre_id')->whereKeyNot($categoria->id)->orderBy('nombre')->get();
         return view('admin.categorias.edit', compact('categoria', 'padres'));
     }
 
@@ -68,7 +69,7 @@ class CategoriaController extends CatalogoController
                 'nullable',
                 Rule::prohibitedIf($categoria->hijas()->exists()),
                 Rule::notIn([$categoria->id]),
-                Rule::exists('categorias', 'id')->whereNull('categoria_padre_id'),
+                Rule::exists('categorias', 'id')->whereNull('categoria_padre_id')->whereNull('archivado_en'),
             ],
         ]);
 
@@ -81,34 +82,5 @@ class CategoriaController extends CatalogoController
         ]);
 
         return redirect()->route('admin.categorias.edit', $categoria);
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Categorias $categoria)
-    {
-
-        if ($categoria->Productos()->exists() || $categoria->hijas()->exists()) {
-            session()->flash('swal', [
-                'icon' => 'error',
-                'title' => '¡No se puede eliminar!',
-                'text' => "La categoría tiene productos o subcategorías asociadas.",
-            ]);
-
-            return redirect()->route('admin.categorias.index', $categoria);
-        }
-
-        if (!$this->eliminarRegistro($categoria)) {
-            return redirect()->route('admin.categorias.index');
-        }
-
-        session()->flash('swal', [
-            'icon' => 'success',
-            'title' => '¡Categoría eliminada!',
-            'text' => "La categoría '{$categoria->nombre}' ha sido eliminada exitosamente.",
-        ]);
-
-        return redirect()->route('admin.categorias.index');
     }
 }

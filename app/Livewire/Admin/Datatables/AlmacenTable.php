@@ -30,6 +30,8 @@ class AlmacenTable extends DataTableComponent
             Column::make("Ubicación", "ubicacion")
                 ->searchable()
                 ->sortable(),
+            Column::make("Estado", "archivado_en")
+                ->format(fn ($fecha) => $fecha ? 'Archivado' : 'Activo'),
             Column::make("Acciones")
                 ->hideIf(auth()->user()->cannot('gestionar-catalogos'))
                 ->label(function($row){

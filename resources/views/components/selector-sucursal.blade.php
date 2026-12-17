@@ -1,7 +1,7 @@
 @props(['id'])
 
 @php
-    $sucursales = \App\Models\Almacenes::orderBy('nombre')->get();
+    $sucursales = \App\Models\Almacenes::activos()->orderBy('nombre')->get();
     $sucursalActiva = session('sucursal_activa_id');
 @endphp
 

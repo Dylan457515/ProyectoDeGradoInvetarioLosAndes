@@ -32,7 +32,8 @@ class ReposicionInventario
     {
         $ajustes = $this->ajustes->valores();
         $hoy = CarbonImmutable::today();
-        $saldos = $this->kardex->existencias($buscarTraslados ? null : $almacen)->get();
+        $saldos = $this->kardex->existencias($buscarTraslados ? null : $almacen)
+            ->whereNull('productos.archivado_en')->whereNull('almacenes.archivado_en')->get();
         $alcanceCompras = $buscarTraslados ? null : $almacen;
         $proveedores = $this->modulos->habilitado('ordenes') ? $this->plazosCompra->historico($hoy, $alcanceCompras) : collect();
         $pendientes = $this->modulos->habilitado('ordenes') ? $this->plazosCompra->pendientes($alcanceCompras)

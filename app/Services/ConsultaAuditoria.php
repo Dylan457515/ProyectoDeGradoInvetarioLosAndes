@@ -177,6 +177,7 @@ class ConsultaAuditoria
         return ReferenciasAuditoria::etiqueta($campo) ?? match ($campo) {
             'stock_minimo' => 'Stock mínimo', 'name' => 'Nombre', 'email' => 'Correo electrónico',
             'activo' => 'Acceso activo',
+            'archivado_en' => 'Fecha de archivo',
             'cantidad_balance' => 'Saldo de inventario', 'cantidad_entrada' => 'Cantidad de entrada',
             'cantidad_salida' => 'Cantidad de salida',
             default => Str::ucfirst(str_replace(['_', '.'], [' ', ' / '], $campo)),

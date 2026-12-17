@@ -36,6 +36,7 @@
                 placeholder="Número de su factura o boleta" maxlength="64" />
         </div>
 
+        <x-input-error for="items" class="mb-3" />
         <div class="bg-gray-50 p-4 rounded-lg mb-6 border border-gray-200">
             <h3 class="font-bold mb-4 text-gray-700">Agregar Productos</h3>
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end" x-data>
