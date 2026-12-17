@@ -45,14 +45,19 @@ class Ajustes
 
     public function valores(): array
     {
-        $campos = self::CAMPOS + self::SEGURIDAD + self::APARIENCIA;
+        $campos = self::CAMPOS + self::SEGURIDAD;
         $predeterminados = array_map(fn ($campo) => $campo[1], $campos);
-        $guardados = Cache::remember(self::CACHE, 3600, function () use ($campos) {
-            $persistidos = ConfiguracionesSistema::whereNull('almacen_id')
-                ->whereIn('clave', array_column($campos, 0))->get()->keyBy('clave');
-            return array_map(fn ($campo) => $persistidos->get($campo[0])?->valorTipado() ?? $campo[1], $campos);
-        });
-        return array_replace($predeterminados, $guardados);
+        $guardados = Cache::remember(self::CACHE, 3600, fn () => $this->leer($campos));
+
+        return array_replace($predeterminados, $guardados, $this->leer(self::APARIENCIA));
+    }
+
+    private function leer(array $campos): array
+    {
+        $persistidos = ConfiguracionesSistema::whereNull('almacen_id')
+            ->whereIn('clave', array_column($campos, 0))->get()->keyBy('clave');
+
+        return array_map(fn ($campo) => $persistidos->get($campo[0])?->valorTipado() ?? $campo[1], $campos);
     }
 
     public function guardar(array $datos, array $campos = self::CAMPOS): void

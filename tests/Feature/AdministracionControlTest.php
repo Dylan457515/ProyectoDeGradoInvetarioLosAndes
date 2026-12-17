@@ -14,6 +14,7 @@ use App\Services\Ajustes;
 use App\Services\Marca;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -138,6 +139,13 @@ class AdministracionControlTest extends TestCase
             ->assertSee('--panel-lateral-texto:#ffffff', false)
             ->assertSee('--panel-boton:#1d4ed8', false);
         $this->get($css, ['If-None-Match' => $estilos->headers->get('ETag')])->assertStatus(304);
+
+        Cache::put(Ajustes::CACHE, ['tema_panel' => 'blanco', 'panel_superior' => '#ffffff', 'panel_lateral' => '#ffffff'], 3600);
+        app()->forgetInstance(Marca::class);
+        $this->actingAs($operador)->get(route('admin.dashboard'))->assertOk()
+            ->assertSee('<style>.panel-tema{--panel-top-fondo:#fafafa;', false)
+            ->assertSee('--panel-lateral-fondo:#202020', false);
+        $this->get($css)->assertOk()->assertSee('--panel-lateral-fondo:#202020', false);
 
         $this->travel(61)->minutes();
         app()->forgetInstance(Marca::class);
