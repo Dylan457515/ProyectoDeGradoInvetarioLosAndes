@@ -144,6 +144,7 @@ tittle="Inicio | Control Inventarios"
                                     @foreach (array_slice($ai_projections[0]['labels'], -3) as $mes)
                                         <th scope="col" class="px-2 py-2 text-right">{{ $mes }}</th>
                                     @endforeach
+                                    <th scope="col" class="px-2 py-2">Estado</th>
                                     <th scope="col" class="px-2 py-2"><span class="sr-only">Acción</span></th>
                                 </tr></thead>
                                 <tbody id="comparacion-filas" class="divide-y divide-slate-100"></tbody>

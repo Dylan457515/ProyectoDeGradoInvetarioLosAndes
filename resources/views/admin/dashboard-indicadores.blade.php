@@ -92,16 +92,20 @@
             marca.style.backgroundColor = color;
             marca.setAttribute('aria-hidden', 'true');
             nombre.append(marca, serie.producto);
-            if (serie.en_riesgo || serie.meses_con_ventas === 0) {
-                const nota = document.createElement('small');
-                nota.className = 'block text-slate-600';
-                nota.textContent = serie.en_riesgo ? 'Riesgo de agotamiento' : 'Sin ventas registradas';
-                nombre.append(nota);
-            }
             for (const unidades of serie.proyeccion) {
                 const celda = fila.insertCell();
                 celda.className = 'px-2 py-2 text-right tabular-nums';
                 celda.textContent = serie.meses_con_ventas > 0 ? numero.format(unidades) : '—';
+            }
+            const estado = fila.insertCell();
+            estado.className = 'px-2 py-2 text-slate-600';
+            if (serie.en_riesgo || serie.meses_con_ventas === 0) {
+                const nota = document.createElement('span');
+                nota.className = serie.en_riesgo ? 'inline-block rounded-full bg-amber-100 px-2 py-1 text-xs font-medium text-amber-900' : 'text-xs';
+                nota.textContent = serie.en_riesgo ? 'Riesgo de agotamiento' : 'Sin ventas registradas';
+                estado.append(nota);
+            } else {
+                estado.textContent = '—';
             }
             const accion = fila.insertCell();
             accion.className = 'px-2 py-2 text-right';
