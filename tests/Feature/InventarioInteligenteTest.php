@@ -54,6 +54,28 @@ class InventarioInteligenteTest extends TestCase
         $this->postJson('/admin/asistente', ['mensaje' => 'ayuda'])->assertNotFound();
     }
 
+    public function test_el_panel_sugiere_tres_productos_con_historial_y_prioriza_el_riesgo(): void
+    {
+        $this->travelTo(now()->setDate(2026, 11, 24)->startOfDay());
+        $sede = $this->almacen('Mostrador');
+        $categoria = Categorias::create(['nombre' => 'Papelería']);
+        $productos = collect([4, 20, 40, 60, 0])->map(function (int $volumen, int $indice) use ($sede, $categoria) {
+            $producto = Productos::create(['nombre' => 'Artículo '.$indice, 'precio' => 15,
+                'categoria_id' => $categoria->id, 'sku' => 'ART-'.$indice]);
+            if ($volumen > 0) {
+                foreach (['2026-08-10', '2026-09-10', '2026-10-10'] as $fecha) {
+                    $this->movimiento($sede, $producto, $fecha, $indice === 0 ? 0 : 500, $volumen);
+                }
+            }
+
+            return $producto;
+        });
+
+        $this->actingAs(User::factory()->create(['rol' => User::ROLE_SUPER_ADMIN]))
+            ->get(route('admin.dashboard'))->assertOk()->assertSee('Producto para comparar')->assertSee('Selección sugerida')
+            ->assertViewHas('productosIniciales', [$productos[0]->id, $productos[3]->id, $productos[2]->id]);
+    }
+
     public function test_riesgo_y_traslado_conservan_el_stock_de_origen_y_reutilizan_el_flujo_de_avisos(): void
     {
         $this->travelTo(now()->setDate(2026, 11, 24)->startOfDay());

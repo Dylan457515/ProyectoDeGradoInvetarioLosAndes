@@ -118,35 +118,42 @@ tittle="Inicio | Control Inventarios"
         @if ($mostrarPronostico)
         <div class="{{ $mostrarCompras ? 'lg:col-span-2' : 'lg:col-span-3' }}">
             <x-wire-card>
-                <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
-                    <div>
-                        <h2 class="text-base font-bold text-gray-800">
-                            Proyección de demanda
-                        </h2>
-                        <p class="text-xs text-gray-500" id="modelo-info-text">
-                            Promedio ponderado estacional
-                        </p>
+                <h2 class="text-base font-bold text-gray-800">Proyección de demanda</h2>
+                <p class="mt-1 text-xs text-gray-600">Compara hasta cuatro productos. La selección inicial prioriza el riesgo de agotamiento y las ventas recientes.</p>
+                @if ($ai_projections)
+                    <form id="comparar-demanda" class="mt-4 flex flex-wrap items-end gap-2">
+                        <label class="min-w-0 grow text-sm font-medium">Buscar producto
+                            <input type="search" id="producto-busqueda" class="mt-1 block w-full rounded-lg border-gray-300 text-sm" placeholder="Nombre del producto">
+                        </label>
+                        <label class="min-w-0 grow text-sm font-medium">Producto para comparar
+                            <select id="producto-selector" class="mt-1 block w-full rounded-lg border-gray-300 text-sm"></select>
+                        </label>
+                        <x-wire-button type="submit" blue label="Agregar" />
+                        @if ($productosIniciales)
+                            <button id="productos-sugeridos" type="button" class="px-2 py-2 text-sm font-semibold text-blue-800 underline">Selección sugerida</button>
+                        @endif
+                    </form>
+                    <p id="comparacion-aviso" class="mt-2 text-sm text-gray-700" role="status"></p>
+                    <div id="comparacion-contenido" hidden>
+                        <p class="mb-2 text-xs text-gray-600">Un color por producto. Línea continua para ventas registradas y discontinua para el pronóstico.</p>
+                        <div class="h-80"><canvas id="demandChart" aria-label="Comparación de ventas y demanda por producto" role="img"></canvas></div>
+                        <div class="mt-4 overflow-x-auto">
+                            <table class="w-full min-w-max text-left text-sm" aria-label="Unidades estimadas por producto y mes">
+                                <thead class="border-b border-slate-200 bg-slate-50"><tr>
+                                    <th scope="col" class="px-2 py-2">Producto</th>
+                                    @foreach (array_slice($ai_projections[0]['labels'], -3) as $mes)
+                                        <th scope="col" class="px-2 py-2 text-right">{{ $mes }}</th>
+                                    @endforeach
+                                    <th scope="col" class="px-2 py-2"><span class="sr-only">Acción</span></th>
+                                </tr></thead>
+                                <tbody id="comparacion-filas" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
                     </div>
-                    <!-- Product Selector -->
-                    <div>
-                        <select id="producto-selector" class="text-xs font-semibold border-gray-300 rounded-lg shadow-sm bg-gray-50 focus:border-blue-500 focus:ring-blue-500 py-1.5 px-3 text-gray-700">
-                            @foreach($ai_projections as $idx => $proy)
-                                <option value="{{ $idx }}">{{ $proy['producto'] }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-
-                <div class="h-80">
-                    <canvas id="demandChart"></canvas>
-                </div>
-
-                <div class="mt-4 p-3 bg-blue-50 rounded-lg border border-blue-100 flex items-start gap-3">
-                    <i class="fa-solid fa-circle-info text-blue-500 mt-1"></i>
-                    <p class="text-xs text-blue-800 leading-relaxed" id="explicacion-ia-box">
-                        Las líneas punteadas muestran las estimaciones para tres meses.
-                    </p>
-                </div>
+                @else
+                    <p class="mt-4 text-sm text-gray-600">Agrega productos para visualizar la demanda.</p>
+                @endif
+                <p id="modelo-info-text" class="mt-3 text-xs text-gray-600" aria-live="polite"></p>
                 <p id="reposicion-texto" class="mt-3 text-sm text-gray-700" aria-live="polite"></p>
                 @if ($modulos->visible('ordenes') && auth()->user()->can('registrar-compras'))
                     <a id="reposicion-orden" hidden class="mt-2 text-sm font-semibold text-blue-800 underline" href="{{ route('admin.ordenes.index') }}">Preparar orden de compra</a>

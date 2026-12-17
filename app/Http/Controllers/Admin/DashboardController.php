@@ -77,17 +77,24 @@ class DashboardController extends Controller
         $puedeConsultarReposicion = $reposicion->disponible() && $user->can('consultar-reposicion');
         $sugerencias = $puedeConsultarReposicion ? $reposicion->calcular($sucursalId) : collect();
         $operativas = $sucursalActual ? $sugerencias->keyBy('id') : collect();
-        $ai_projections = array_map(function (array $serie) use ($operativas) {
+        $productosEnRiesgo = $sugerencias->where('riesgo', true)->pluck('id')->flip();
+        $ai_projections = array_map(function (array $serie) use ($operativas, $productosEnRiesgo) {
             $reposicion = $operativas->get($serie['id']);
+            $serie['en_riesgo'] = $productosEnRiesgo->has($serie['id']);
             $serie['reposicion'] = $reposicion ? array_intersect_key($reposicion, array_flip([
                 'stock', 'compras_pendientes', 'reposicion', 'dias_cobertura', 'fecha_agotamiento', 'meses',
             ])) : null;
 
             return $serie;
         }, $mostrarPronostico ? $predictor->pronosticoParaPanel($sucursalId) : []);
+        $productosIniciales = collect($ai_projections)->where('meses_con_ventas', '>', 0)
+            ->sortBy([
+                fn (array $a, array $b) => $b['en_riesgo'] <=> $a['en_riesgo'],
+                fn (array $a, array $b) => array_sum(array_slice($b['historico'], -3)) <=> array_sum(array_slice($a['historico'], -3)),
+            ])->take(3)->pluck('id')->values()->all();
         $totalRiesgos = $sugerencias->where('riesgo', true)->count();
         return view('admin.dashboard', compact('stats', 'recent_purchases', 'ai_projections', 'sucursalActual',
             'alertas', 'rotacion', 'modulos', 'mostrarCompras', 'mostrarVentas', 'mostrarPronostico',
-            'puedeConsultarReposicion', 'totalRiesgos'));
+            'puedeConsultarReposicion', 'totalRiesgos', 'productosIniciales'));
     }
 }
