@@ -138,6 +138,13 @@ class AdministracionControlTest extends TestCase
             ->assertSee('--panel-lateral-texto:#ffffff', false)
             ->assertSee('--panel-boton:#1d4ed8', false);
         $this->get($css, ['If-None-Match' => $estilos->headers->get('ETag')])->assertStatus(304);
+
+        $this->travel(61)->minutes();
+        app()->forgetInstance(Marca::class);
+        $this->actingAs($operador)->get(route('admin.dashboard'))->assertOk()
+            ->assertSee('<style>.panel-tema{--panel-top-fondo:#fafafa;', false)
+            ->assertSee('--panel-lateral-fondo:#202020', false)
+            ->assertDontSee('/admin/apariencia.css', false);
     }
 
     public function test_exporta_pdf_excel_e_impresion_con_el_almacen_del_usuario(): void

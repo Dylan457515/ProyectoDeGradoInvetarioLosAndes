@@ -50,11 +50,7 @@ class ConfiguracionController extends Controller
 
     public function estilosPanel(Request $request, Ajustes $ajustes)
     {
-        $declaraciones = [];
-        foreach (AparienciaPanel::variables($ajustes->valores()) as $nombre => $valor) {
-            $declaraciones[] = "--panel-{$nombre}:{$valor}";
-        }
-        $css = '.panel-tema{'.implode(';', $declaraciones).'}';
+        $css = AparienciaPanel::css($ajustes->valores());
         $respuesta = response($css, 200, ['Content-Type' => 'text/css; charset=UTF-8', 'Cache-Control' => 'private, no-cache']);
         $respuesta->setEtag(hash('sha256', $css));
         $respuesta->isNotModified($request);

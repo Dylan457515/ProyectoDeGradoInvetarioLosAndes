@@ -17,6 +17,16 @@ class AparienciaPanel
         'esmeralda' => ['Verde Esmeralda', ['#065f46', '#ffffff', '#064e3b'], ['#064e3b', '#d1fae5', '#6ee7b7', '#065f46'], ['#047857', '#ffffff', '#ffffff'], ['#047857', '#ffffff', '#a7f3d0']],
     ];
 
+    public static function css(array $ajustes): string
+    {
+        $declaraciones = [];
+        foreach (self::variables($ajustes) as $nombre => $valor) {
+            $declaraciones[] = "--panel-{$nombre}:{$valor}";
+        }
+
+        return '.panel-tema{'.implode(';', $declaraciones).'}';
+    }
+
     public static function variables(array $ajustes): array
     {
         $tema = $ajustes['tema_panel'] ?? self::PREDETERMINADO;
