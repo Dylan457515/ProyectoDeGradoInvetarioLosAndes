@@ -23,7 +23,7 @@ tittle="Nuevo Producto | Inventario"
             </div>
 
             <div class="mb-4 grid grid-cols-2 gap-4">
-                <x-wire-input name="sku" label="SKU" placeholder="Código interno" value="{{ old('sku') }}" />
+                <x-wire-input id="producto-sku" label="SKU (código interno)" value="Automático" readonly class="bg-slate-50" />
                 <x-wire-input type="number" min="0" name="stock_minimo" label="Stock mínimo" value="{{ old('stock_minimo', \App\Models\ConfiguracionesSistema::obtener('inventario.stock_minimo_predeterminado', 5)) }}" required />
                 <x-campo-codigo-barras :value="old('codigo_barras')" />
             </div>

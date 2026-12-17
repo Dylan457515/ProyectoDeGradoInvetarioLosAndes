@@ -28,14 +28,13 @@ class ProductoController extends CatalogoController
         $data = $request->validate([
             'nombre' => 'required|string|max:255',
             'descripcion' => 'nullable|string|max:1000',
-            'sku' => 'nullable|string|max:255|unique:productos',
             'codigo_barras' => 'nullable|string|max:255|unique:productos',
             'precio' => 'required|numeric|min:0',
             'stock_minimo' => 'required|integer|min:0|max:1000000',
             'categoria_id' => 'required|exists:categorias,id',
         ], ['codigo_barras.unique' => 'Este código de barras ya pertenece a otro producto.']);
 
-        $data['sku'] ??= 'LA-'.Str::ulid();
+        $data['sku'] = 'LA-'.Str::ulid();
         $producto = Productos::create($data);
 
         session()->flash('swal', [
@@ -60,14 +59,13 @@ class ProductoController extends CatalogoController
         $data = $request->validate([
             'nombre' => 'required|string|max:255',
             'descripcion' => 'nullable|string|max:1000',
-            'sku' => 'nullable|string|max:255|unique:productos,sku,' . $producto->id,
             'codigo_barras' => 'nullable|string|max:255|unique:productos,codigo_barras,' . $producto->id,
             'precio' => 'required|numeric|min:0',
             'stock_minimo' => 'required|integer|min:0|max:1000000',
             'categoria_id' => 'required|exists:categorias,id',
         ], ['codigo_barras.unique' => 'Este código de barras ya pertenece a otro producto.']);
 
-        $data['sku'] ??= $producto->sku ?? 'LA-'.Str::ulid();
+        $data['sku'] = $producto->sku ?? 'LA-'.Str::ulid();
         $producto->update($data);
 
         session()->flash('swal', [

@@ -15,6 +15,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class OrdenCompraController
@@ -111,6 +112,8 @@ class OrdenCompraController
                 ->join('productos', 'productos.id', '=', 'orden_compra_lineas.producto_id')
                 ->where('orden_id', $orden->id)->get(['orden_compra_lineas.*', 'productos.nombre', 'productos.sku']),
             'compras' => Compras::where('orden_compra_id', $orden->id)->orderBy('id')->get(),
+            'serieCompra' => Comprobantes::serieCompra(),
+            'solicitudRecepcion' => (string) Str::uuid(),
             'lineasAtrasadas' => $pendientes->where('atrasada', true)->count(),
             'borrador' => $borrador,
         ]);
@@ -121,15 +124,21 @@ class OrdenCompraController
         $this->autorizar($request, $orden);
         $datos = $request->validate([
             'tipo_comprobante' => 'required|in:1,2',
-            'serie' => 'required|string|max:15',
-            'correlativo' => 'required|integer|min:1|max:2147483647',
+            'solicitud' => 'required|uuid',
+            'referencia_proveedor' => 'nullable|string|max:64',
             'fecha' => 'required|date_format:Y-m-d|before_or_equal:today',
             'lineas' => 'required|array|max:100',
             'lineas.*' => 'nullable|integer|min:0|max:1000000',
         ]);
         $compra = DB::transaction(function () use ($datos, $orden, $kardex) {
+            Comprobantes::bloquearNumeracion('compras');
             Proveedores::lockForUpdate()->findOrFail($orden->proveedor_id);
             $orden = OrdenesCompra::lockForUpdate()->findOrFail($orden->id);
+            $existente = Compras::where('solicitud_uuid', $datos['solicitud'])->where('orden_compra_id', $orden->id)->first();
+            if ($existente) {
+                return $existente;
+            }
+
             if (!in_array($orden->estado, ['emitida', 'parcial'], true)) {
                 throw ValidationException::withMessages(['lineas' => 'La orden no tiene recepciones disponibles.']);
             }
@@ -146,13 +155,14 @@ class OrdenCompraController
                 throw ValidationException::withMessages(['lineas' => 'Indica al menos una cantidad recibida.']);
             }
             $kardex->bloquearProductos($recibidas);
-            $compra = Comprobantes::crear(fn () => Compras::create([
-                'tipo_comprobante' => $datos['tipo_comprobante'], 'serie' => $datos['serie'],
-                'correlativo' => $datos['correlativo'], 'fecha' => $datos['fecha'],
+            $compra = Comprobantes::crearCompra([
+                'tipo_comprobante' => $datos['tipo_comprobante'], 'fecha' => $datos['fecha'],
+                'solicitud_uuid' => $datos['solicitud'],
+                'referencia_proveedor' => $datos['referencia_proveedor'] ?? null,
                 'orden_compra_id' => $orden->id, 'proveedor_id' => $orden->proveedor_id,
                 'almacen_id' => $orden->almacen_id, 'total' => $this->total($recibidas),
                 'observacion' => "Recepción de orden OC-{$orden->correlativo}",
-            ]), 'Ya existe una compra con este comprobante del proveedor.');
+            ]);
             foreach ($recibidas as $linea) {
                 $compra->detalles()->create([
                     'producto_id' => $linea['producto_id'], 'cantidad' => $linea['cantidad'],
@@ -167,7 +177,7 @@ class OrdenCompraController
             return $compra;
         }, 3);
 
-        return back()->with('status', "Recepción registrada como compra #{$compra->id}.");
+        return back()->with('status', "Recepción registrada como compra {$compra->serie}-{$compra->correlativo}.");
     }
 
     public function cancelar(Request $request, OrdenesCompra $orden)

@@ -24,7 +24,7 @@ tittle="Editar Producto | Inventario"
             </div>
 
             <div class="mb-4 grid grid-cols-2 gap-4">
-                <x-wire-input name="sku" label="SKU" placeholder="Código interno" value="{{ old('sku', $producto->sku) }}" />
+                <x-wire-input id="producto-sku" label="SKU (código interno)" :value="$producto->sku ?? 'Automático'" readonly class="bg-slate-50" />
                 <x-wire-input type="number" min="0" name="stock_minimo" label="Stock mínimo" value="{{ old('stock_minimo', $producto->stock_minimo) }}" required />
                 <x-campo-codigo-barras :value="old('codigo_barras', $producto->codigo_barras)" />
             </div>

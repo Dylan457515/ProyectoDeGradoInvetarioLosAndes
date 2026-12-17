@@ -29,11 +29,17 @@
                     </table>
                 </div>
                 @if ($abierta)
-                    <div class="grid gap-3 sm:grid-cols-4">
-                        <label class="text-sm">Comprobante<select name="tipo_comprobante" class="mt-1 block w-full rounded-md border-gray-300"><option value="1">Factura</option><option value="2" @selected(old('tipo_comprobante') == 2)>Boleta</option></select></label>
-                        <label class="text-sm">Serie<input name="serie" maxlength="15" value="{{ old('serie') }}" class="mt-1 block w-full rounded-md border-gray-300" required></label>
-                        <label class="text-sm">Correlativo<input name="correlativo" type="number" min="1" value="{{ old('correlativo') }}" class="mt-1 block w-full rounded-md border-gray-300" required></label>
-                        <label class="text-sm">Fecha<input name="fecha" type="date" value="{{ old('fecha', now()->toDateString()) }}" class="mt-1 block w-full rounded-md border-gray-300" required></label>
+                    <input type="hidden" name="solicitud" value="{{ $solicitudRecepcion }}">
+                    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                        <x-wire-native-select name="tipo_comprobante" label="Comprobante">
+                            <option value="1">Factura</option><option value="2" @selected(old('tipo_comprobante') == 2)>Boleta</option>
+                        </x-wire-native-select>
+                        <x-wire-input id="recepcion-serie" label="Serie interna" :value="$serieCompra" readonly class="bg-slate-50" />
+                        <x-wire-input id="recepcion-correlativo" label="Correlativo" value="Automático" readonly class="bg-slate-50"
+                            title="Se asigna al registrar la recepción" />
+                        <x-wire-input name="fecha" label="Fecha" type="date" :value="old('fecha', now()->toDateString())" required />
+                        <x-wire-input name="referencia_proveedor" label="Referencia del proveedor (opcional)"
+                            placeholder="Número de su factura o boleta" :value="old('referencia_proveedor')" maxlength="64" />
                     </div>
                     <button class="rounded-lg bg-blue-800 px-4 py-2 text-sm font-semibold text-white">Registrar recepción</button>
                 @endif

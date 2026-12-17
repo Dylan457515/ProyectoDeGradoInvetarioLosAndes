@@ -10,6 +10,7 @@ class Transferencias extends Model
         'tipo',
         'serie',
         'correlativo',
+        'solicitud_uuid',
         'fecha',
         'total',
         'observacion',

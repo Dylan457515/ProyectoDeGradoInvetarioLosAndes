@@ -6,14 +6,18 @@
                 <option value="2">Boleta</option>
             </x-wire-native-select>
 
-            <x-wire-input label="Serie" wire:model="serie" placeholder="F001" />
-            
-            <x-wire-input label="Correlativo" wire:model="correlativo" type="number" placeholder="1" />
+            <x-wire-input id="compra-serie" label="Serie interna" :value="$serieCompra" readonly class="bg-slate-50" />
+
+            <div>
+                <x-wire-input id="compra-correlativo" label="Correlativo" value="Automático" readonly class="bg-slate-50"
+                    title="Se asigna al guardar la compra" />
+                <x-input-error for="correlativo" class="mt-1" />
+            </div>
 
             <x-wire-input label="Fecha" wire:model="fecha" type="date" />
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
             <x-wire-native-select label="Proveedor" wire:model="proveedor_id">
                 <option value="">Seleccione un proveedor</option>
                 @foreach($proveedores as $prov)
@@ -27,6 +31,9 @@
                     <option value="{{ $alm->id }}">{{ $alm->nombre }}</option>
                 @endforeach
             </x-wire-native-select>
+
+            <x-wire-input label="Referencia del proveedor (opcional)" wire:model="referencia_proveedor"
+                placeholder="Número de su factura o boleta" maxlength="64" />
         </div>
 
         <div class="bg-gray-50 p-4 rounded-lg mb-6 border border-gray-200">

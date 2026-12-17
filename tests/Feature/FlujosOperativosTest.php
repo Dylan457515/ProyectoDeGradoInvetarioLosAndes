@@ -86,38 +86,51 @@ class FlujosOperativosTest extends TestCase
         ])->assertSessionHasNoErrors();
         $orden = OrdenesCompra::firstOrFail();
         $linea = DB::table('orden_compra_lineas')->first();
-        $this->get(route('admin.ordenes.show', $orden))->assertOk()->assertSee('Proveedor QA');
+        $this->get(route('admin.ordenes.show', $orden))->assertOk()->assertSee('Proveedor QA')
+            ->assertSee('name="solicitud"', false)->assertDontSee('name="correlativo"', false);
 
-        $datos = ['tipo_comprobante' => 1, 'serie' => 'QA', 'correlativo' => 1, 'fecha' => now()->toDateString(), 'lineas' => [$linea->id => 5]];
+        $datos = [
+            'tipo_comprobante' => 1, 'solicitud' => (string) \Illuminate\Support\Str::uuid(),
+            'referencia_proveedor' => 'fact-042', 'serie' => 'IGNORADA', 'correlativo' => 777,
+            'fecha' => now()->toDateString(), 'lineas' => [$linea->id => 5],
+        ];
         $ruta = route('admin.ordenes.recibir', $orden);
         $this->post($ruta, $datos)->assertSessionHasNoErrors();
         $this->assertSame('parcial', $orden->fresh()->estado);
         $this->assertEquals(5, $this->saldo()->cantidad_balance);
-        $this->post($ruta, $datos)->assertSessionHasErrors('correlativo');
+        $this->assertDatabaseHas('compras', ['serie' => 'C001', 'correlativo' => 1, 'referencia_proveedor' => 'FACT-042']);
+        $this->post($ruta, $datos)->assertSessionHasNoErrors();
         Livewire::test(CreateCompra::class)
             ->set('almacen_id', $this->almacen->id)->set('proveedor_id', $this->proveedor->id)
-            ->set('serie', 'QA')->set('correlativo', 1)
+            ->set('referencia_proveedor', 'FACT-042')
             ->set('producto_id', $this->producto->id)->set('cantidad', 5)->set('precio', 4)
-            ->call('addItem')->call('save')->assertHasErrors('correlativo');
+            ->call('addItem')->call('save')->assertHasErrors('referencia_proveedor');
         $this->assertEquals(5, $this->saldo()->cantidad_balance);
-        $this->post($ruta, [...$datos, 'correlativo' => 2, 'lineas' => [$linea->id => 8]])->assertSessionHasErrors('lineas');
-        $this->post($ruta, [...$datos, 'correlativo' => 2, 'lineas' => [$linea->id => 7]])->assertSessionHasNoErrors();
+        $segunda = [...$datos, 'solicitud' => (string) \Illuminate\Support\Str::uuid(), 'referencia_proveedor' => null];
+        $this->post($ruta, [...$segunda, 'lineas' => [$linea->id => 8]])->assertSessionHasErrors('lineas');
+        $this->post($ruta, [...$segunda, 'lineas' => [$linea->id => 7]])->assertSessionHasNoErrors();
         $this->assertSame('recibida', $orden->fresh()->estado);
+        $this->post($ruta, [...$segunda, 'lineas' => [$linea->id => 7]])->assertSessionHasNoErrors();
         $this->assertEquals(12, $this->saldo()->cantidad_balance);
         $this->assertEquals(48, $this->saldo()->total_balance);
         $this->assertSame(2, Compras::where('orden_compra_id', $orden->id)->count());
+        $this->assertDatabaseHas('compras', ['serie' => 'C001', 'correlativo' => 2, 'referencia_proveedor' => null]);
     }
 
     public function test_guardar_dos_veces_un_comprobante_solo_mueve_el_inventario_una_vez(): void
     {
         $admin = $this->usuario(User::ROLE_SUPER_ADMIN);
+        Compras::create([
+            'tipo_comprobante' => 2, 'serie' => 'C001', 'correlativo' => 18, 'fecha' => now(), 'total' => 0,
+            'almacen_id' => $this->almacen->id, 'proveedor_id' => $this->proveedor->id,
+        ]);
         $compra = Livewire::actingAs($admin)->test(CreateCompra::class)
             ->set('almacen_id', $this->almacen->id)->set('proveedor_id', $this->proveedor->id)
-            ->set('serie', 'QA')->set('correlativo', 18)
             ->set('producto_id', $this->producto->id)->set('cantidad', 12)->set('precio', 4)->call('addItem');
         $compra->call('save')->assertRedirect(route('admin.compras.index'));
-        $compra->call('save')->assertHasErrors('correlativo');
-        $this->assertSame(1, Compras::count());
+        $compra->call('save')->assertRedirect(route('admin.compras.index'));
+        $this->assertSame(2, Compras::count());
+        $this->assertDatabaseHas('compras', ['serie' => 'C001', 'correlativo' => 19]);
         $this->assertEquals(12, $this->saldo()->cantidad_balance);
 
         DB::table('ventas')->insert([
@@ -135,11 +148,11 @@ class FlujosOperativosTest extends TestCase
 
         $transferencia = Livewire::test(CreateTransferencia::class)
             ->set('almacen_origen_id', $this->almacen->id)->set('almacen_destino_id', $this->otraSede->id)
-            ->set('serie', 'QA')->set('correlativo', 18)
             ->set('producto_id', $this->producto->id)->set('cantidad', 4)->call('addItem');
         $transferencia->call('save')->assertRedirect(route('admin.transferencias.index'));
-        $transferencia->call('save')->assertHasErrors('correlativo');
+        $transferencia->call('save')->assertRedirect(route('admin.transferencias.index'));
         $this->assertSame(1, Transferencias::count());
+        $this->assertDatabaseHas('transferencias', ['serie' => 'TRF', 'correlativo' => 1]);
         $this->assertEquals(5, $this->saldo()->cantidad_balance);
         $this->assertEquals(4, app(Kardex::class)->ultimo($this->producto->id, $this->otraSede->id)->cantidad_balance);
     }

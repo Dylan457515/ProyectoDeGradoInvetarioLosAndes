@@ -49,18 +49,11 @@
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
+                    <x-wire-input id="transferencia-serie" label="Serie" :value="$serieTransferencia" readonly class="bg-slate-50" />
                     <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Serie</label>
-                        <input type="text" wire:model="serie"
-                            class="w-full text-xs rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 py-2 px-3 bg-gray-50 text-gray-800 font-bold" />
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Correlativo</label>
-                        <input type="number" wire:model="correlativo"
-                            class="w-full text-xs rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 py-2 px-3 bg-gray-50 text-gray-800 font-bold" />
-                        @error('correlativo')
-                            <p class="mt-1 text-xs text-red-600" role="alert">{{ $message }}</p>
-                        @enderror
+                        <x-wire-input id="transferencia-correlativo" label="Correlativo" value="Automático" readonly class="bg-slate-50"
+                            title="Se asigna al guardar la transferencia" />
+                        <x-input-error for="correlativo" class="mt-1" />
                     </div>
                 </div>
 

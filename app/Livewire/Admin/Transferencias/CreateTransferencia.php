@@ -13,13 +13,16 @@ use App\Models\Transferencias;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 
 class CreateTransferencia extends Component
 {
-    public $serie = 'TRF';
-    public $correlativo;
+    private const SERIE = 'TRF';
+
+    #[Locked]
+    public string $solicitud;
     public $fecha;
     public $almacen_origen_id;
     public $almacen_destino_id;
@@ -41,8 +44,7 @@ class CreateTransferencia extends Component
     {
         $this->almacen_origen_id = auth()->user()->limiteAlmacen() ?? session('sucursal_activa_id');
         $this->fecha = now()->format('Y-m-d');
-        $ultimoCorrelativo = Transferencias::max('correlativo') ?? 0;
-        $this->correlativo = $ultimoCorrelativo + 1;
+        $this->solicitud = (string) Str::uuid();
         if (request()->query('preparar') === '1') {
             $datos = request()->validate([
                 'origen' => 'required|integer|exists:almacenes,id',
@@ -134,8 +136,6 @@ class CreateTransferencia extends Component
     {
         Gate::authorize('mover-inventario');
         $this->validate([
-            'serie' => 'required|string',
-            'correlativo' => 'required|integer',
             'fecha' => 'required|date',
             'almacen_origen_id' => 'required|exists:almacenes,id',
             'almacen_destino_id' => 'required|exists:almacenes,id|different:almacen_origen_id',
@@ -145,6 +145,13 @@ class CreateTransferencia extends Component
 
         try {
             DB::beginTransaction();
+            Comprobantes::bloquearNumeracion('transferencias');
+            if (Transferencias::where('solicitud_uuid', $this->solicitud)->exists()) {
+                DB::commit();
+
+                return redirect()->route('admin.transferencias.index');
+            }
+
             $kardex = app(Kardex::class);
             $kardex->bloquearProductos($this->items);
 
@@ -152,8 +159,9 @@ class CreateTransferencia extends Component
 
             $transferencia = Comprobantes::crear(fn () => Transferencias::create([
                 'tipo' => 1,
-                'serie' => $this->serie,
-                'correlativo' => $this->correlativo,
+                'serie' => self::SERIE,
+                'correlativo' => Comprobantes::siguiente(Transferencias::query()),
+                'solicitud_uuid' => $this->solicitud,
                 'fecha' => $fechaCompleta,
                 'total' => $this->total,
                 'observacion' => $this->observacion,
@@ -190,7 +198,7 @@ class CreateTransferencia extends Component
                 $nuevoCostoOrig = $nuevaCantOrig > 0 ? round($nuevoTotalOrig / $nuevaCantOrig, 4) : $costoOrig;
 
                 Inventarios::create([
-                    'detalle' => "Transferencia Salida a Sede Destino - {$this->serie}-{$this->correlativo}",
+                    'detalle' => "Transferencia Salida a Sede Destino - {$transferencia->serie}-{$transferencia->correlativo}",
                     'cantidad_salida' => $item['cantidad'],
                     'costo_salida' => $costoOrig,
                     'total_salida' => $totalSalidaOrig,
@@ -214,7 +222,7 @@ class CreateTransferencia extends Component
                 $nuevoCostoDest = $nuevaCantDest > 0 ? round($nuevoTotalDest / $nuevaCantDest, 4) : $costoOrig;
 
                 Inventarios::create([
-                    'detalle' => "Transferencia Entrada desde Sede Origen - {$this->serie}-{$this->correlativo}",
+                    'detalle' => "Transferencia Entrada desde Sede Origen - {$transferencia->serie}-{$transferencia->correlativo}",
                     'cantidad_entrada' => $item['cantidad'],
                     'costo_entrada' => $costoOrig,
                     'total_entrada' => $totalSalidaOrig,
@@ -233,7 +241,7 @@ class CreateTransferencia extends Component
             session()->flash('swal', [
                 'icon' => 'success',
                 'title' => 'Transferencia Registrada',
-                'text' => "La transferencia {$this->serie}-{$this->correlativo} se procesó correctamente entre ambas sedes.",
+                'text' => "La transferencia {$transferencia->serie}-{$transferencia->correlativo} se procesó correctamente entre ambas sedes.",
             ]);
 
             return redirect()->route('admin.transferencias.index');
@@ -254,6 +262,7 @@ class CreateTransferencia extends Component
     public function render()
     {
         return view('livewire.admin.transferencias.create-transferencia', [
+            'serieTransferencia' => self::SERIE,
             'almacenes' => Almacenes::all(),
             'origenes' => Almacenes::when(auth()->user()->limiteAlmacen(), fn ($query, $id) => $query->whereKey($id))->get(),
             'productos' => Productos::all(),

@@ -21,6 +21,27 @@ class InventarioTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_el_sku_se_genera_y_no_se_puede_cambiar_desde_el_formulario(): void
+    {
+        $this->actingAs(User::factory()->create(['rol' => User::ROLE_SUPER_ADMIN]));
+        $categoria = Categorias::create(['nombre' => 'Papelería']);
+        $datos = [
+            'nombre' => 'Cuaderno', 'categoria_id' => $categoria->id, 'precio' => 15,
+            'stock_minimo' => 3, 'codigo_barras' => '7501234567893',
+        ];
+
+        $this->post(route('admin.productos.store'), [...$datos, 'sku' => 'INGRESADO'])
+            ->assertRedirect(route('admin.productos.index'));
+        $producto = Productos::where('nombre', $datos['nombre'])->firstOrFail();
+        $this->assertMatchesRegularExpression('/^LA-[0-9A-Z]{26}$/', $producto->sku);
+        $this->assertSame($datos['codigo_barras'], $producto->codigo_barras);
+
+        $this->put(route('admin.productos.update', $producto), [...$datos, 'sku' => 'CAMBIADO', 'precio' => 16])
+            ->assertRedirect(route('admin.productos.edit', $producto));
+        $this->assertSame($producto->sku, $producto->fresh()->sku);
+        $this->assertEquals(16, $producto->fresh()->precio);
+    }
+
     public function test_registra_entradas_y_salida_al_costo_promedio_y_revierte_una_venta_insuficiente(): void
     {
         $user = User::factory()->create(['rol' => User::ROLE_SUPER_ADMIN, 'activo' => true]);
@@ -35,7 +56,6 @@ class InventarioTest extends TestCase
         $compra = Livewire::test(CreateCompra::class)
             ->assertStatus(200)
             ->set('almacen_id', $almacen->id)->set('proveedor_id', $proveedor->id)
-            ->set('serie', 'C')->set('correlativo', 1)
             ->set('producto_id', $producto->id)->set('cantidad', 10)->set('precio', 4)
             ->call('addItem')->assertStatus(200)->assertCount('items', 1)
             ->set('producto_id', $producto->id)->set('cantidad', 10)->set('precio', 6)

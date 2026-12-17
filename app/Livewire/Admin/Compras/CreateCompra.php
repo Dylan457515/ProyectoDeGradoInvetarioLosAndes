@@ -12,6 +12,7 @@ use Carbon\Carbon;
 use App\Services\Kardex;
 use App\Services\Comprobantes;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -23,8 +24,9 @@ class CreateCompra extends Component
 
     // Propiedades de cabecera
     public $tipo_comprobante = 1; // 1: Factura, 2: Boleta, etc.
-    public $serie;
-    public $correlativo;
+    #[Locked]
+    public string $solicitud;
+    public $referencia_proveedor;
     public $fecha;
     public $proveedor_id;
     public $almacen_id;
@@ -45,7 +47,7 @@ class CreateCompra extends Component
     public function mount()
     {
         $this->fecha = now()->format('Y-m-d');
-        $this->serie = \App\Models\ConfiguracionesSistema::obtener('compras.serie_predeterminada', 'C001');
+        $this->solicitud = (string) Str::uuid();
         $this->almacen_id = auth()->user()->almacen_id;
     }
 
@@ -92,8 +94,7 @@ class CreateCompra extends Component
         \Illuminate\Support\Facades\Gate::authorize('registrar-compras');
         $this->validate([
             'tipo_comprobante' => 'required|in:1,2',
-            'serie' => 'required|string|max:30',
-            'correlativo' => 'required|integer|min:1|max:2147483647',
+            'referencia_proveedor' => 'nullable|string|max:64',
             'fecha' => 'required|date|before_or_equal:today',
             'observacion' => 'nullable|string|max:255',
             'proveedor_id' => 'required|exists:proveedores,id',
@@ -104,21 +105,29 @@ class CreateCompra extends Component
         abort_unless(! auth()->user()->almacen_id || auth()->user()->almacen_id == $this->almacen_id, 403);
         try {
             DB::beginTransaction();
+            Comprobantes::bloquearNumeracion('compras');
+            Proveedores::lockForUpdate()->findOrFail($this->proveedor_id);
+            if (Compras::where('solicitud_uuid', $this->solicitud)->exists()) {
+                DB::commit();
+
+                return redirect()->route('admin.compras.index');
+            }
+
             $kardex = app(Kardex::class);
             $kardex->bloquearProductos($this->items);
 
             $fechaCompleta = Carbon::parse($this->fecha)->setTimeFrom(now());
 
-            $compra = Comprobantes::crear(fn () => Compras::create([
+            $compra = Comprobantes::crearCompra([
                 'tipo_comprobante' => $this->tipo_comprobante,
-                'serie' => $this->serie,
-                'correlativo' => $this->correlativo,
+                'solicitud_uuid' => $this->solicitud,
+                'referencia_proveedor' => $this->referencia_proveedor,
                 'fecha' => $fechaCompleta,
                 'proveedor_id' => $this->proveedor_id,
                 'almacen_id' => $this->almacen_id,
                 'total' => $this->total,
                 'observacion' => $this->observacion,
-            ]), 'Ya existe una compra con este comprobante del proveedor.');
+            ]);
 
             foreach ($this->items as $item) {
                 // Guardar detalles
@@ -144,7 +153,7 @@ class CreateCompra extends Component
                     : (float)$item['precio'];
 
                 Inventarios::create([
-                    'detalle' => "Compra - {$this->serie}-{$this->correlativo}",
+                    'detalle' => "Compra - {$compra->serie}-{$compra->correlativo}",
                     'cantidad_entrada' => $item['cantidad'],
                     'costo_entrada' => $item['precio'],
                     'total_entrada' => $item['subtotal'],
@@ -184,6 +193,7 @@ class CreateCompra extends Component
     public function render()
     {
         return view('livewire.admin.compras.create-compra', [
+            'serieCompra' => Comprobantes::serieCompra(),
             'proveedores' => Proveedores::all(),
             'almacenes' => Almacenes::when(auth()->user()->almacen_id, fn ($query, $id) => $query->whereKey($id))->get(),
             'productos' => Productos::all(),

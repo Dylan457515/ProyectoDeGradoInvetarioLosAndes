@@ -40,7 +40,7 @@ tittle="Detalle de Compra | Inventario"
                         <p class="text-sm">{{ $compra->tipo_comprobante == 1 ? 'Factura' : 'Boleta' }}</p>
                     </div>
                     <div>
-                        <p class="text-xs text-gray-500 uppercase font-bold">Serie-Número</p>
+                        <p class="text-xs text-gray-500 uppercase font-bold">{{ $compra->solicitud_uuid ? 'Número interno' : 'Serie-Número' }}</p>
                         <p class="text-sm">{{ $compra->serie }}-{{ $compra->correlativo }}</p>
                     </div>
                     <div>
@@ -48,6 +48,13 @@ tittle="Detalle de Compra | Inventario"
                         <p class="text-sm">{{ \Carbon\Carbon::parse($compra->fecha)->format('d/m/Y') }}</p>
                     </div>
                 </div>
+
+                @if($compra->referencia_proveedor)
+                    <div class="mb-4">
+                        <p class="text-xs text-gray-500 uppercase font-bold">Referencia del proveedor</p>
+                        <p class="text-sm">{{ $compra->referencia_proveedor }}</p>
+                    </div>
+                @endif
 
                 @if($compra->observacion)
                 <div class="mb-4">

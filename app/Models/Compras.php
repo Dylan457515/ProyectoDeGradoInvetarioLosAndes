@@ -10,6 +10,8 @@ class Compras extends Model
         'tipo_comprobante',
         'serie',
         'correlativo',
+        'solicitud_uuid',
+        'referencia_proveedor',
         'fecha',
         'orden_compra_id',
         'proveedor_id',
