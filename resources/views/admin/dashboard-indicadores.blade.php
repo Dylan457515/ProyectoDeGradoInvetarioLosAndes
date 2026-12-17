@@ -112,7 +112,7 @@
             const quitar = document.createElement('button');
             quitar.type = 'button';
             quitar.textContent = 'Quitar';
-            quitar.className = 'text-xs font-semibold text-blue-800 underline';
+            quitar.className = 'ajustes-boton';
             quitar.setAttribute('aria-label', 'Quitar ' + serie.producto);
             quitar.addEventListener('click', () => {
                 elegidos = elegidos.filter(id => id !== String(serie.id));
