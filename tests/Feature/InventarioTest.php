@@ -74,4 +74,32 @@ class InventarioTest extends TestCase
         $user = User::factory()->create(['rol' => User::ROLE_VENDEDOR, 'activo' => true]);
         $this->actingAs($user)->get(route('admin.auditoria.index'))->assertForbidden();
     }
+
+    public function test_vendedor_solo_puede_guardar_la_venta_con_el_precio_vigente_del_catalogo(): void
+    {
+        $almacen = Almacenes::create(['nombre' => 'Mostrador', 'ubicacion' => 'El Alto']);
+        $vendedor = User::factory()->create(['rol' => User::ROLE_VENDEDOR, 'almacen_id' => $almacen->id]);
+        $categoria = Categorias::create(['nombre' => 'Papelería']);
+        $producto = Productos::create(['nombre' => 'Cuaderno', 'precio' => 15, 'categoria_id' => $categoria->id, 'sku' => 'P-01']);
+        $identidad = Identidades::create(['nombre' => 'CI']);
+        $cliente = Clientes::create(['nombre' => 'Cliente de prueba', 'numero_documento' => '1', 'identidad_id' => $identidad->id]);
+        Inventarios::create(['producto_id' => $producto->id, 'almacen_id' => $almacen->id,
+            'inventariable_type' => \App\Models\Compras::class, 'inventariable_id' => 1,
+            'detalle' => 'Saldo inicial', 'cantidad_balance' => 10, 'costo_balance' => 5, 'total_balance' => 50]);
+
+        $venta = Livewire::actingAs($vendedor)->test(CreateVenta::class)
+            ->assertSee('Precio de catálogo')->assertSee('readonly', false)
+            ->set('cliente_id', $cliente->id)->set('correlativo', 1)
+            ->set('producto_id', $producto->id)->assertSet('precio', 15)
+            ->set('cantidad', 2)->set('precio', 1)->call('addItem')->assertHasNoErrors()->assertSet('total', 30);
+
+        $producto->update(['precio' => 18]);
+        $venta->call('save')->assertHasErrors('items');
+        $this->assertDatabaseCount('ventas', 0);
+
+        $venta->call('removeItem', 0)->set('producto_id', $producto->id)
+            ->set('cantidad', 2)->call('addItem')->call('save')->assertRedirect(route('admin.ventas.index'));
+        $this->assertDatabaseHas('ventas', ['total' => 36]);
+        $this->assertDatabaseHas('detalles_productos', ['producto_id' => $producto->id, 'precio' => 18, 'subtotal' => 36]);
+    }
 }

@@ -11,6 +11,7 @@ use App\Models\Clientes;
 use App\Services\Kardex;
 use App\Services\Comprobantes;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -56,6 +57,7 @@ class CreateVenta extends Component
 
     public function updatedProductoId()
     {
+        $this->precio = $this->producto_id ? Productos::whereKey($this->producto_id)->value('precio') : null;
         $this->checkStock();
     }
 
@@ -76,12 +78,18 @@ class CreateVenta extends Component
 
     public function addItem()
     {
+        Gate::authorize('registrar-ventas');
         $this->validate([
             'almacen_id' => 'required',
-            'producto_id' => 'required|exists:productos,id',
+            'producto_id' => 'required|integer|exists:productos,id',
             'cantidad' => 'required|integer|min:1|max:1000000',
-            'precio' => 'required|numeric|min:0|max:99999999.99|decimal:0,2',
         ]);
+
+        $producto = Productos::findOrFail($this->producto_id);
+        if (Gate::denies('modificar-precio-venta')) {
+            $this->precio = $producto->precio;
+        }
+        $this->validate(['precio' => 'required|numeric|min:0|max:99999999.99|decimal:0,2']);
 
         $this->checkStock();
 
@@ -89,8 +97,6 @@ class CreateVenta extends Component
             $this->notification()->error('Stock Insuficiente', 'No hay suficientes unidades en el almacén seleccionado.');
             return;
         }
-
-        $producto = Productos::find($this->producto_id);
 
         $this->items[] = [
             'producto_id' => $this->producto_id,
@@ -119,7 +125,7 @@ class CreateVenta extends Component
 
     public function save()
     {
-        \Illuminate\Support\Facades\Gate::authorize('registrar-ventas');
+        Gate::authorize('registrar-ventas');
         $this->validate([
             'tipo_comprobante' => 'required|in:1,2',
             'serie' => 'required|string|max:30',
@@ -136,7 +142,20 @@ class CreateVenta extends Component
             DB::beginTransaction();
             Almacenes::lockForUpdate()->findOrFail($this->almacen_id);
             $kardex = app(Kardex::class);
-            $kardex->bloquearProductos($this->items);
+            if (Gate::allows('modificar-precio-venta')) {
+                $kardex->bloquearProductos($this->items);
+            } else {
+                $precios = Productos::whereKey(array_column($this->items, 'producto_id'))
+                    ->orderBy('id')->lockForUpdate()->pluck('precio', 'id');
+                foreach ($this->items as $item) {
+                    $vigente = $precios->get($item['producto_id']);
+                    if ($vigente === null || (float) $vigente !== (float) $item['precio']) {
+                        throw ValidationException::withMessages([
+                            'items' => "Revisa el precio vigente de {$item['nombre']}. Quita el producto y vuelve a agregarlo antes de guardar.",
+                        ]);
+                    }
+                }
+            }
 
             $fechaCompleta = \Carbon\Carbon::parse($this->fecha)->setTimeFrom(now());
 
@@ -226,6 +245,7 @@ class CreateVenta extends Component
             'clientes' => Clientes::all(),
             'almacenes' => Almacenes::when(auth()->user()->almacen_id, fn ($query, $id) => $query->whereKey($id))->get(),
             'productos' => Productos::all(),
+            'puedeModificarPrecio' => Gate::allows('modificar-precio-venta'),
         ]);
     }
 }

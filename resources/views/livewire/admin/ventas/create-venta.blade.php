@@ -33,11 +33,10 @@
             <h3 class="font-bold mb-4 text-blue-800">Seleccionar Productos</h3>
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
                 <div class="md:col-span-2">
-                    <x-wire-native-select label="Producto" wire:model.live="producto_id"
-                        x-on:change="$wire.precio = $event.target.selectedOptions[0]?.dataset.precio ?? ''">
+                    <x-wire-native-select label="Producto" wire:model.live="producto_id">
                         <option value="">Seleccione producto</option>
                         @foreach($productos as $prod)
-                            <option value="{{ $prod->id }}" data-precio="{{ $prod->precio }}">{{ $prod->nombre }}</option>
+                            <option value="{{ $prod->id }}">{{ $prod->nombre }}</option>
                         @endforeach
                     </x-wire-native-select>
                     @if($producto_id && $almacen_id)
@@ -49,7 +48,8 @@
                     @endif
                 </div>
                 <x-wire-input label="Cantidad" wire:model="cantidad" type="number" min="1" />
-                <x-wire-input label="Precio Venta" wire:model="precio" type="number" step="0.01" />
+                <x-wire-input :label="$puedeModificarPrecio ? 'Precio unitario' : 'Precio de catálogo'"
+                    wire:model="precio" type="number" min="0" step="0.01" :readonly="!$puedeModificarPrecio" />
                 <div class="md:col-span-4 flex justify-end mt-2">
                     <x-wire-button wire:click="addItem" blue label="Añadir a la venta"
                         x-bind:disabled="!$wire.producto_id || !$wire.almacen_id || Number($wire.cantidad) < 1 || Number($wire.cantidad) > $wire.stock_disponible" />
@@ -57,6 +57,7 @@
             </div>
         </div>
 
+        <x-input-error for="items" class="mb-3" />
         <div class="overflow-x-auto mb-6">
             <table class="min-w-full divide-y divide-gray-200">
                 <thead class="bg-gray-100">

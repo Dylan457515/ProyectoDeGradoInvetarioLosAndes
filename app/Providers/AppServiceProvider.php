@@ -54,6 +54,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('gestionar-catalogos', fn (User $user) => $user->activo && $user->hasRole(User::ROLE_GERENTE));
         Gate::define('registrar-ventas', fn (User $user) => $user->activo &&
             $user->hasRole([User::ROLE_VENDEDOR, User::ROLE_GERENTE]));
+        Gate::define('modificar-precio-venta', fn (User $user) => $user->activo && $user->hasRole(User::ROLE_GERENTE));
         Gate::define('registrar-compras', fn (User $user) => $user->activo &&
             $user->hasRole([User::ROLE_BODEGUERO, User::ROLE_COMPRADOR, User::ROLE_GERENTE]));
         Gate::define('mover-inventario', fn (User $user) => $user->activo &&
