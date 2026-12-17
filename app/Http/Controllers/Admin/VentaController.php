@@ -18,7 +18,7 @@ class VentaController extends Controller
     public function index(Request $request)
     {
         $filtros = $request->validate(FiltrosReporte::reglas($request));
-        $almacen = $request->user()->almacen_id ?? session('sucursal_activa_id');
+        $almacen = $request->user()->limiteAlmacen() ?? session('sucursal_activa_id');
         $total = FiltrosReporte::documentos('ventas', $almacen, $filtros)->count();
 
         return view('admin.ventas.index', compact('filtros', 'almacen', 'total'));

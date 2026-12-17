@@ -56,20 +56,19 @@ class Kardex
         ]);
     }
 
-    public function existencias(?int $almacen = null): Builder
+    public function existencias(?int $almacen = null, bool $incluirArchivados = false): Builder
     {
         $ultimos = DB::table('inventarios')
             ->selectRaw('MAX(id) AS ultimo_id, producto_id, almacen_id')
             ->when($almacen, fn ($query) => $query->where('almacen_id', $almacen))
             ->groupBy('producto_id', 'almacen_id');
 
-        return DB::table('productos')
-            ->crossJoin('almacenes')
-            ->when($almacen, fn ($query) => $query->where('almacenes.id', $almacen))
-            ->leftJoinSub($ultimos, 'saldos', fn ($join) => $join
-                ->on('saldos.producto_id', '=', 'productos.id')
-                ->on('saldos.almacen_id', '=', 'almacenes.id'))
-            ->leftJoin('inventarios', 'inventarios.id', '=', 'saldos.ultimo_id')
+        return DB::query()->fromSub($ultimos, 'saldos')
+            ->join('productos', 'productos.id', '=', 'saldos.producto_id')
+            ->join('almacenes', 'almacenes.id', '=', 'saldos.almacen_id')
+            ->join('inventarios', 'inventarios.id', '=', 'saldos.ultimo_id')
+            ->unless($incluirArchivados, fn ($query) => $query
+                ->whereNull('productos.archivado_en')->whereNull('almacenes.archivado_en'))
             ->select('productos.id as producto_id', 'productos.nombre as producto', 'productos.stock_minimo', 'productos.sku',
                 'almacenes.id as almacen_id', 'almacenes.nombre as almacen')
             ->selectRaw('COALESCE(inventarios.cantidad_balance, 0) AS cantidad, COALESCE(inventarios.total_balance, 0) AS valor');

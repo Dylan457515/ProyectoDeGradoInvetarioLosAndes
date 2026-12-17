@@ -17,18 +17,15 @@ class StockReport extends Component
 
     public function render()
     {
-        // Obtener el último registro de inventario para cada producto en cada almacén
-        $query = Productos::with(['Categorias']);
+        $almacenId = auth()->user()->limiteAlmacen() ?? session('sucursal_activa_id');
+        $almacenes = Almacenes::activos()->when($almacenId, fn ($query) => $query->whereKey($almacenId))->orderBy('nombre')->get();
+        $saldos = app(Kardex::class)->existencias($almacenId)
+            ->when(filled($this->search), fn ($query) => $query->where(fn ($query) => $query
+                ->where('productos.nombre', 'like', "%{$this->search}%")
+                ->orWhere('productos.sku', 'like', "%{$this->search}%")))
+            ->get()->groupBy('producto_id');
 
-        if (filled($this->search)) {
-            $query->where('nombre', 'like', '%' . $this->search . '%')
-                  ->orWhere('sku', 'like', '%' . $this->search . '%');
-        }
-
-        $productos = $query->get();
-        $almacenId = auth()->user()->almacen_id ?? session('sucursal_activa_id');
-        $almacenes = Almacenes::when($almacenId, fn ($query) => $query->whereKey($almacenId))->get();
-        $saldos = app(Kardex::class)->existencias($almacenId)->get()->groupBy('producto_id');
+        $productos = Productos::with('Categorias')->whereKey($saldos->keys()->all())->orderBy('nombre')->get();
 
         $reporte = [];
 
@@ -48,6 +45,7 @@ class StockReport extends Component
 
         return view('livewire.admin.inventarios.stock-report', [
             'almacenes' => $almacenes,
+            'cantidadSaldos' => $saldos->sum(fn ($filas) => $filas->count()),
             'reporte' => $reporte
         ]);
     }

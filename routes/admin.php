@@ -173,7 +173,7 @@ Route::middleware('can:administrar-ajustes')->group(function () {
 // Contexto Multi-Sucursal
 Route::post('cambiar-sucursal', function (\Illuminate\Http\Request $request) {
     $request->validate(['sucursal_id' => 'nullable|exists:almacenes,id,archivado_en,NULL']);
-    abort_if($request->user()->almacen_id && $request->sucursal_id != $request->user()->almacen_id, 403);
-    session(['sucursal_activa_id' => $request->sucursal_id]);
+    abort_if($request->user()->limiteAlmacen() !== null, 403);
+    session(['sucursal_activa_id' => $request->filled('sucursal_id') ? $request->integer('sucursal_id') : null]);
     return back();
 })->name('sucursal.cambiar');

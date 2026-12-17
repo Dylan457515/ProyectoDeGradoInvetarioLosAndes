@@ -49,7 +49,7 @@ class CreateVenta extends Component
     {
         $this->fecha = now()->format('Y-m-d');
         $this->solicitud = (string) Str::uuid();
-        $this->almacen_id = auth()->user()->almacen_id;
+        $this->almacen_id = auth()->user()->limiteAlmacen() ?? session('sucursal_activa_id');
     }
 
     public function updatedAlmacenId()
@@ -138,7 +138,7 @@ class CreateVenta extends Component
             'items' => 'required|array|min:1',
         ], ['solicitud.required' => 'Vuelve a abrir el formulario de venta para actualizar el comprobante.']);
 
-        abort_unless(! auth()->user()->almacen_id || auth()->user()->almacen_id == $this->almacen_id, 403);
+        abort_unless(auth()->user()->puedeOperarAlmacen((int) $this->almacen_id), 403);
         try {
             DB::beginTransaction();
             Almacenes::bloquearActivos([$this->almacen_id], 'almacen_id');
@@ -259,7 +259,7 @@ class CreateVenta extends Component
     {
         return view('livewire.admin.ventas.create-venta', [
             'clientes' => Clientes::activos()->get(),
-            'almacenes' => Almacenes::activos()->when(auth()->user()->almacen_id, fn ($query, $id) => $query->whereKey($id))->get(),
+            'almacenes' => Almacenes::activos()->when(auth()->user()->limiteAlmacen(), fn ($query, $id) => $query->whereKey($id))->get(),
             'productos' => Productos::activos()->get(),
             'serieVenta' => ConfiguracionesSistema::obtener('ventas.serie_predeterminada', 'V001'),
             'puedeModificarPrecio' => Gate::allows('modificar-precio-venta'),

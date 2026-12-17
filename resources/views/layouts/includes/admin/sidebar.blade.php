@@ -169,7 +169,9 @@
     aria-label="Menú de módulos">
     <div class="h-full overflow-y-auto overscroll-contain px-3 pb-4">
         @if (!($panelSeguro ?? false) && (auth()->user()->isSuperAdmin() || !auth()->user()->almacen_id))
-        <x-selector-sucursal id="sucursal_id_menu" class="panel-lateral-divisor mb-3 grid gap-1 border-b pb-3 md:hidden" />
+        <x-selector-sucursal id="sucursal_id_menu" class="panel-lateral-divisor mb-3 grid gap-1 border-b pb-3 sm:hidden" />
+        @elseif (!($panelSeguro ?? false))
+        <p class="panel-lateral-divisor mb-3 border-b px-2 pb-3 text-xs sm:hidden">Sede asignada: {{ auth()->user()->almacen?->nombre }}</p>
         @endif
         <ul class="space-y-2 font-medium">
             @foreach ($link as $link)

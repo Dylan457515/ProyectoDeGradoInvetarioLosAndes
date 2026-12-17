@@ -41,7 +41,7 @@
                 data-reverb-usuario="{{ auth()->id() }}"
             @endif
         @if (request()->routeIs('admin.inventarios.index'))
-            data-reverb-stock="{{ auth()->user()->almacen_id ?? session('sucursal_activa_id') ?? 'todo' }}"
+            data-reverb-stock="{{ auth()->user()->limiteAlmacen() ?? session('sucursal_activa_id') ?? 'todo' }}"
         @endif
     @endif>
 

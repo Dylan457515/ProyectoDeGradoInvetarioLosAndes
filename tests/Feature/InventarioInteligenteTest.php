@@ -149,6 +149,7 @@ class InventarioInteligenteTest extends TestCase
                 $compra = Compras::create($datos + ['serie' => 'C', 'correlativo' => 2 * $indice + $recepcion + 1,
                     'fecha' => $emision->copy()->addDays($dias), 'orden_compra_id' => $orden->id]);
                 $compra->detalles()->create(['producto_id' => $producto->id, 'cantidad' => 1, 'precio' => 5, 'subtotal' => 5]);
+                app(\App\Services\Kardex::class)->registrar($compra, $producto->id, $almacen->id, 1, 5, 'Recepción de prueba');
             }
         }
 

@@ -21,6 +21,41 @@ class InventarioTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_stock_y_exportacion_distinguen_sedes_sin_movimientos_y_archivadas(): void
+    {
+        $sede = Almacenes::create(['nombre' => 'Sede con movimientos']);
+        $nueva = Almacenes::create(['nombre' => 'Sede recién creada']);
+        $archivada = Almacenes::create(['nombre' => 'Sede archivada']);
+        $archivada->archivado_en = now();
+        $archivada->save();
+        $categoria = Categorias::create(['nombre' => 'Papelería']);
+        $agotado = Productos::create(['nombre' => 'Cuaderno agotado', 'precio' => 15, 'categoria_id' => $categoria->id]);
+        $historico = Productos::create(['nombre' => 'Cuaderno histórico', 'precio' => 15, 'categoria_id' => $categoria->id]);
+        foreach ([[$sede, $agotado], [$archivada, $historico]] as [$almacen, $producto]) {
+            Inventarios::create([
+                'almacen_id' => $almacen->id, 'producto_id' => $producto->id,
+                'inventariable_type' => \App\Models\ConteoInventario::class, 'inventariable_id' => 1,
+                'cantidad_balance' => 0, 'detalle' => 'Saldo registrado',
+            ]);
+        }
+
+        $admin = User::factory()->create(['rol' => User::ROLE_SUPER_ADMIN, 'almacen_id' => $sede->id]);
+        $this->actingAs($admin)->get(route('admin.inventarios.index'))->assertOk()
+            ->assertSee($nueva->nombre)->assertSee($agotado->nombre)->assertSee('Sin movimientos')
+            ->assertDontSee($historico->nombre)->assertDontSee($archivada->nombre);
+
+        $this->post(route('admin.sucursal.cambiar'), ['sucursal_id' => $nueva->id])
+            ->assertSessionHas('sucursal_activa_id', $nueva->id);
+        $this->get(route('admin.inventarios.index'))->assertOk()->assertSee('No se encontraron productos con movimientos')
+            ->assertDontSee($agotado->nombre);
+        $this->get(route('admin.reportes.indice', ['reporte' => 'existencias', 'formato' => 'imprimir']))
+            ->assertOk()->assertDontSee($agotado->nombre);
+
+        $this->withSession(['sucursal_activa_id' => $archivada->id])->get(route('admin.inventarios.index'))
+            ->assertOk()->assertSessionMissing('sucursal_activa_id')->assertDontSee($archivada->nombre);
+        $this->get(route('admin.inventarios.kardex'))->assertOk()->assertSee($historico->nombre);
+    }
+
     public function test_el_sku_se_genera_y_no_se_puede_cambiar_desde_el_formulario(): void
     {
         $this->actingAs(User::factory()->create(['rol' => User::ROLE_SUPER_ADMIN]));

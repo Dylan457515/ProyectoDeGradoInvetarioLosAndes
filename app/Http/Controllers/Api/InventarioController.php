@@ -13,7 +13,7 @@ class InventarioController
     {
         $limite = $request->user()->limiteAlmacen();
 
-        return response()->json(['data' => Almacenes::when($limite, fn ($query) => $query->whereKey($limite))
+        return response()->json(['data' => Almacenes::activos()->when($limite, fn ($query) => $query->whereKey($limite))
             ->orderBy('nombre')->get(['id', 'nombre'])]);
     }
 

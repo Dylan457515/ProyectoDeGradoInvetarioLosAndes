@@ -17,7 +17,7 @@ class CompraTable extends DataTableComponent
 
     public function builder(): \Illuminate\Database\Eloquent\Builder
     {
-        return FiltrosReporte::documentos('compras', auth()->user()->almacen_id ?? session('sucursal_activa_id'), $this->filtros);
+        return FiltrosReporte::documentos('compras', auth()->user()->limiteAlmacen() ?? session('sucursal_activa_id'), $this->filtros);
     }
 
     public function configure(): void

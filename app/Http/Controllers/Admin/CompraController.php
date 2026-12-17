@@ -13,7 +13,7 @@ class CompraController extends Controller
     public function index(Request $request)
     {
         $filtros = $request->validate(FiltrosReporte::reglas($request));
-        $almacen = $request->user()->almacen_id ?? session('sucursal_activa_id');
+        $almacen = $request->user()->limiteAlmacen() ?? session('sucursal_activa_id');
         $total = FiltrosReporte::documentos('compras', $almacen, $filtros)->count();
 
         return view('admin.compras.index', compact('filtros', 'almacen', 'total'));

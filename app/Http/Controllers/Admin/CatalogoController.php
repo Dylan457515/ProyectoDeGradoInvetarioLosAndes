@@ -65,7 +65,7 @@ class CatalogoController extends Controller
 
         return match (true) {
             $registro instanceof Productos => match (true) {
-                $kardex->existencias()->where('productos.id', $id)->where('inventarios.cantidad_balance', '>', 0)->exists()
+                $kardex->existencias(incluirArchivados: true)->where('productos.id', $id)->where('inventarios.cantidad_balance', '>', 0)->exists()
                     => 'El producto tiene existencias. Registra su salida antes de archivarlo.',
                 $ordenes->join('orden_compra_lineas', 'orden_id', '=', 'ordenes_compras.id')->where('producto_id', $id)->exists(),
                 $conteos->join('conteo_inventario_lineas', 'conteo_id', '=', 'conteos_inventario.id')->where('producto_id', $id)->exists()
@@ -73,7 +73,7 @@ class CatalogoController extends Controller
                 default => null,
             },
             $registro instanceof Almacenes => match (true) {
-                $kardex->existencias($id)->where('inventarios.cantidad_balance', '>', 0)->exists()
+                $kardex->existencias($id, incluirArchivados: true)->where('inventarios.cantidad_balance', '>', 0)->exists()
                     => 'El almacén tiene existencias. Trasládalas antes de archivarlo.',
                 User::where('almacen_id', $id)->where('activo', true)->exists()
                     => 'Reasigna a los usuarios activos del almacén antes de archivarlo.',

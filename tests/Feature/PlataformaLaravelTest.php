@@ -39,6 +39,7 @@ class PlataformaLaravelTest extends TestCase
 
     public function test_scheduler_precalcula_y_notifica_sin_repetir_alertas_ni_cruzar_sucursales(): void
     {
+        $this->registrarSaldoCero();
         $gerente = $this->operador(User::ROLE_GERENTE);
         $vendedor = $this->operador(User::ROLE_VENDEDOR);
         $this->artisan('control:pronostico')->assertSuccessful();
@@ -65,6 +66,7 @@ class PlataformaLaravelTest extends TestCase
 
     public function test_api_exige_token_con_vigencia_y_respeta_permiso_y_almacen(): void
     {
+        $this->registrarSaldoCero();
         $bodeguero = $this->operador(User::ROLE_BODEGUERO);
         $this->getJson('/api/v1/existencias')->assertUnauthorized();
 
@@ -166,6 +168,15 @@ class PlataformaLaravelTest extends TestCase
         Livewire::test(\App\Livewire\Admin\RendimientoResumen::class)
             ->assertViewHas('solicitudes', 1)->assertViewHas('solicitudesLentas', 0)->assertViewHas('excepciones', 0)
             ->set('period', '6_hours')->assertViewHas('solicitudes', 2);
+    }
+
+    private function registrarSaldoCero(): void
+    {
+        \App\Models\Inventarios::create([
+            'producto_id' => $this->producto->id, 'almacen_id' => $this->sede->id,
+            'inventariable_type' => \App\Models\ConteoInventario::class, 'inventariable_id' => 1,
+            'detalle' => 'Saldo registrado', 'cantidad_balance' => 0,
+        ]);
     }
 
     private function operador(string $rol): User

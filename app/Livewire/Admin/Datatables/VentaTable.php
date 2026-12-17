@@ -17,7 +17,7 @@ class VentaTable extends DataTableComponent
 
     public function builder(): \Illuminate\Database\Eloquent\Builder
     {
-        return FiltrosReporte::documentos('ventas', auth()->user()->almacen_id ?? session('sucursal_activa_id'), $this->filtros);
+        return FiltrosReporte::documentos('ventas', auth()->user()->limiteAlmacen() ?? session('sucursal_activa_id'), $this->filtros);
     }
 
     public function configure(): void

@@ -30,7 +30,7 @@
                 </a>
             </div>
             @if (!$panelSeguro && (Auth::user()->isSuperAdmin() || !Auth::user()->almacen_id))
-                <x-selector-sucursal id="sucursal_id_nav" class="hidden items-center gap-2 md:flex" />
+                <x-selector-sucursal id="sucursal_id_nav" class="hidden items-center gap-2 sm:flex" />
             @endif
 
             <div class="flex shrink-0 items-center gap-2 sm:gap-3">

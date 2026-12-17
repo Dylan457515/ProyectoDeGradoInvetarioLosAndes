@@ -6,7 +6,7 @@
             </div>
             <x-exportar-reportes :ruta="route('admin.reportes.indice', 'existencias')" :filtros="['buscar' => $search]" />
         </div>
-        <p class="mb-3 text-sm font-semibold text-slate-700">{{ count($reporte) }} {{ count($reporte) === 1 ? 'producto coincide' : 'productos coinciden' }} · {{ count($reporte) * $almacenes->count() }} registros por almacén en la exportación</p>
+        <p class="mb-3 text-sm font-semibold text-slate-700">{{ count($reporte) }} {{ count($reporte) === 1 ? 'producto coincide' : 'productos coinciden' }} · {{ $cantidadSaldos }} {{ $cantidadSaldos === 1 ? 'registro' : 'registros' }} en la exportación</p>
 
         <div class="overflow-x-auto border rounded-lg">
             <table class="min-w-full divide-y divide-gray-200">
@@ -35,11 +35,15 @@
                             @foreach($almacenes as $almacen)
                                 <td class="px-4 py-3 text-center border-x">
                                     @php
-                                        $cantidad = $item['existencias']->get($almacen->id, 0);
+                                        $cantidad = $item['existencias']->get($almacen->id);
                                     @endphp
-                                    <span class="px-2 py-1 rounded-full text-xs font-black {{ $cantidad > $item['minimo'] ? 'bg-blue-100 text-blue-800' : 'bg-red-100 text-red-800' }}">
-                                        {{ $cantidad }}{{ $cantidad == 0 ? ' · Agotado' : ($cantidad <= $item['minimo'] ? ' · Bajo' : '') }}
-                                    </span>
+                                    @if ($cantidad === null)
+                                        <span class="text-xs text-slate-500">Sin movimientos</span>
+                                    @else
+                                        <span class="px-2 py-1 rounded-full text-xs font-black {{ $cantidad > $item['minimo'] ? 'bg-blue-100 text-blue-800' : 'bg-red-100 text-red-800' }}">
+                                            {{ $cantidad }}{{ $cantidad == 0 ? ' · Agotado' : ($cantidad <= $item['minimo'] ? ' · Bajo' : '') }}
+                                        </span>
+                                    @endif
                                 </td>
                             @endforeach
                             <td class="px-4 py-3 text-center bg-green-50/30">
@@ -51,7 +55,7 @@
                     @empty
                         <tr>
                             <td colspan="{{ count($almacenes) + 3 }}" class="px-4 py-8 text-center text-gray-500 italic">
-                                No se encontraron productos con existencias.
+                                No se encontraron productos con movimientos de inventario para esta selección.
                             </td>
                         </tr>
                     @endforelse

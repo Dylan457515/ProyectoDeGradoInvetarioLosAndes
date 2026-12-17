@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Almacenes;
 use App\Models\User;
 use App\Services\AccesoUsuarios;
 use Closure;
@@ -43,6 +44,11 @@ class UsuarioActivo
             return redirect()->route('login');
         }
         $sesion->put('control.version_acceso', $version);
+
+        if ($sesion->has('sucursal_activa_id') && ($usuario->limiteAlmacen() !== null
+            || !Almacenes::activos()->whereKey($sesion->get('sucursal_activa_id'))->exists())) {
+            $sesion->forget('sucursal_activa_id');
+        }
 
         if (!AccesoUsuarios::correoAdmitido($usuario->email) && !$request->routeIs('logout', 'password.confirm', 'password.confirm.store')) {
             if (strtolower($usuario->email) === 'admin@control.example' && AccesoUsuarios::sitioDemoLocal($request)) {

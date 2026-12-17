@@ -28,7 +28,7 @@ class ReporteController extends Controller
             'producto' => 'nullable|integer|exists:productos,id',
             ...FiltrosReporte::reglas($request),
         ]);
-        $almacen = $request->user()->almacen_id ?? ($filtro['almacen'] ?? session('sucursal_activa_id'));
+        $almacen = $request->user()->limiteAlmacen() ?? ($filtro['almacen'] ?? session('sucursal_activa_id'));
         $contexto = $almacen ? Almacenes::find($almacen)?->nombre : 'Todos los almacenes';
         $limite = $filtro['formato'] === 'xlsx' ? 15000 : 2500;
         $total = null;
@@ -39,6 +39,7 @@ class ReporteController extends Controller
                 ['Stock mínimo','entero',15], ['Existencias','entero',15], ['Estado','texto',15], ['Valor (Bs.)','dinero',19]];
             $busqueda = $filtro['buscar'] ?? null;
             $filas = $kardex->existencias($almacen)
+                ->when($filtro['producto'] ?? null, fn ($q, $producto) => $q->where('productos.id', $producto))
                 ->when($busqueda, fn ($q) => $q->where(fn ($q) =>
                     $q->where('productos.nombre', 'like', "%{$busqueda}%")->orWhere('productos.sku', 'like', "%{$busqueda}%")))
                 ->orderBy('productos.nombre')->orderBy('almacenes.nombre')->limit($limite + 1)->get()

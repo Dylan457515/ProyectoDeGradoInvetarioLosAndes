@@ -48,7 +48,7 @@ class CreateCompra extends Component
     {
         $this->fecha = now()->format('Y-m-d');
         $this->solicitud = (string) Str::uuid();
-        $this->almacen_id = auth()->user()->almacen_id;
+        $this->almacen_id = auth()->user()->limiteAlmacen() ?? session('sucursal_activa_id');
     }
 
     // Agregar producto a la lista
@@ -102,7 +102,7 @@ class CreateCompra extends Component
             'items' => 'required|array|min:1',
         ]);
 
-        abort_unless(! auth()->user()->almacen_id || auth()->user()->almacen_id == $this->almacen_id, 403);
+        abort_unless(auth()->user()->puedeOperarAlmacen((int) $this->almacen_id), 403);
         try {
             DB::beginTransaction();
             Comprobantes::bloquearNumeracion('compras');
@@ -196,7 +196,7 @@ class CreateCompra extends Component
         return view('livewire.admin.compras.create-compra', [
             'serieCompra' => Comprobantes::serieCompra(),
             'proveedores' => Proveedores::activos()->get(),
-            'almacenes' => Almacenes::activos()->when(auth()->user()->almacen_id, fn ($query, $id) => $query->whereKey($id))->get(),
+            'almacenes' => Almacenes::activos()->when(auth()->user()->limiteAlmacen(), fn ($query, $id) => $query->whereKey($id))->get(),
             'productos' => Productos::activos()->get(),
         ]);
     }
