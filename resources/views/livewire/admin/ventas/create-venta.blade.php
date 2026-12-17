@@ -6,9 +6,12 @@
                 <option value="2">Boleta</option>
             </x-wire-native-select>
 
-            <x-wire-input label="Serie" wire:model="serie" placeholder="V001" />
-            
-            <x-wire-input label="Correlativo" wire:model="correlativo" type="number" placeholder="1" />
+            <div class="md:col-span-2 text-sm">
+                <p class="font-medium text-slate-800">Serie <span class="font-semibold">{{ $serieVenta }}</span></p>
+                <p class="mt-1 text-slate-600">El correlativo se asigna al finalizar la venta.</p>
+                <x-input-error for="correlativo" class="mt-1" />
+                <x-input-error for="solicitud" class="mt-1" />
+            </div>
 
             <x-wire-input label="Fecha" wire:model="fecha" type="date" />
         </div>
@@ -48,8 +51,17 @@
                     @endif
                 </div>
                 <x-wire-input label="Cantidad" wire:model="cantidad" type="number" min="1" />
-                <x-wire-input :label="$puedeModificarPrecio ? 'Precio unitario' : 'Precio de catálogo'"
-                    wire:model="precio" type="number" min="0" step="0.01" :readonly="!$puedeModificarPrecio" />
+                @if ($puedeModificarPrecio)
+                    <x-wire-input label="Precio unitario" wire:model="precio" type="number" min="0" step="0.01" />
+                @else
+                    <div class="text-sm">
+                        <p class="font-medium text-slate-800">Precio de catálogo</p>
+                        <p data-precio-catalogo class="mt-1 rounded-lg border border-slate-200 bg-white px-3 py-2 font-semibold text-slate-800">
+                            {{ $precio !== null ? 'Bs. '.number_format($precio, 2) : 'Selecciona un producto' }}
+                        </p>
+                        <x-input-error for="precio" class="mt-1" />
+                    </div>
+                @endif
                 <div class="md:col-span-4 flex justify-end mt-2">
                     <x-wire-button wire:click="addItem" blue label="Añadir a la venta"
                         x-bind:disabled="!$wire.producto_id || !$wire.almacen_id || Number($wire.cantidad) < 1 || Number($wire.cantidad) > $wire.stock_disponible" />

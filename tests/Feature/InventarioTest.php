@@ -50,12 +50,10 @@ class InventarioTest extends TestCase
 
         $ventaPendiente = Livewire::test(CreateVenta::class)
             ->set('almacen_id', $almacen->id)->set('cliente_id', $cliente->id)
-            ->set('serie', 'V')->set('correlativo', 2)
             ->set('producto_id', $producto->id)->set('cantidad', 20)->set('precio', 15)->call('addItem');
 
         Livewire::test(CreateVenta::class)
             ->set('almacen_id', $almacen->id)->set('cliente_id', $cliente->id)
-            ->set('serie', 'V')->set('correlativo', 1)
             ->set('producto_id', $producto->id)->set('cantidad', 6)->set('precio', 12)
             ->call('addItem')->call('save')->assertHasNoErrors()->assertRedirect(route('admin.ventas.index'));
 
@@ -88,8 +86,9 @@ class InventarioTest extends TestCase
             'detalle' => 'Saldo inicial', 'cantidad_balance' => 10, 'costo_balance' => 5, 'total_balance' => 50]);
 
         $venta = Livewire::actingAs($vendedor)->test(CreateVenta::class)
-            ->assertSee('Precio de catálogo')->assertSee('readonly', false)
-            ->set('cliente_id', $cliente->id)->set('correlativo', 1)
+            ->assertSee('Precio de catálogo')->assertSee('data-precio-catalogo', false)->assertDontSee('wire:model="precio"', false)
+            ->assertSee('El correlativo se asigna al finalizar la venta.')
+            ->set('cliente_id', $cliente->id)
             ->set('producto_id', $producto->id)->assertSet('precio', 15)
             ->set('cantidad', 2)->set('precio', 1)->call('addItem')->assertHasNoErrors()->assertSet('total', 30);
 
@@ -99,7 +98,7 @@ class InventarioTest extends TestCase
 
         $venta->call('removeItem', 0)->set('producto_id', $producto->id)
             ->set('cantidad', 2)->call('addItem')->call('save')->assertRedirect(route('admin.ventas.index'));
-        $this->assertDatabaseHas('ventas', ['total' => 36]);
+        $this->assertDatabaseHas('ventas', ['total' => 36, 'serie' => 'V001', 'correlativo' => 1]);
         $this->assertDatabaseHas('detalles_productos', ['producto_id' => $producto->id, 'precio' => 18, 'subtotal' => 36]);
     }
 }

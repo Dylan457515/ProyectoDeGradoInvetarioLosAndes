@@ -8,10 +8,12 @@ use App\Models\DetallesProducto;
 use App\Models\Inventarios;
 use App\Models\Productos;
 use App\Models\Clientes;
+use App\Models\ConfiguracionesSistema;
 use App\Services\Kardex;
 use App\Services\Comprobantes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -23,8 +25,8 @@ class CreateVenta extends Component
 
     // Propiedades de cabecera
     public $tipo_comprobante = 1;
-    public $serie;
-    public $correlativo;
+    #[Locked]
+    public ?string $solicitud = null;
     public $fecha;
     public $cliente_id;
     public $almacen_id;
@@ -46,7 +48,7 @@ class CreateVenta extends Component
     public function mount()
     {
         $this->fecha = now()->format('Y-m-d');
-        $this->serie = \App\Models\ConfiguracionesSistema::obtener('ventas.serie_predeterminada', 'V001');
+        $this->solicitud = (string) Str::uuid();
         $this->almacen_id = auth()->user()->almacen_id;
     }
 
@@ -128,19 +130,31 @@ class CreateVenta extends Component
         Gate::authorize('registrar-ventas');
         $this->validate([
             'tipo_comprobante' => 'required|in:1,2',
-            'serie' => 'required|string|max:30',
-            'correlativo' => 'required|integer|min:1|max:2147483647',
+            'solicitud' => 'required|uuid',
             'fecha' => 'required|date|before_or_equal:today',
             'observacion' => 'nullable|string|max:255',
             'cliente_id' => 'required|exists:clientes,id',
             'almacen_id' => 'required|exists:almacenes,id',
             'items' => 'required|array|min:1',
-        ]);
+        ], ['solicitud.required' => 'Vuelve a abrir el formulario de venta para actualizar el comprobante.']);
 
         abort_unless(! auth()->user()->almacen_id || auth()->user()->almacen_id == $this->almacen_id, 403);
         try {
             DB::beginTransaction();
             Almacenes::lockForUpdate()->findOrFail($this->almacen_id);
+            if (DB::table('ventas')->where('solicitud_uuid', $this->solicitud)->exists()) {
+                DB::commit();
+
+                return redirect()->route('admin.ventas.index');
+            }
+            $serie = ConfiguracionesSistema::obtener('ventas.serie_predeterminada', 'V001');
+            $ultimo = DB::table('ventas')->where('almacen_id', $this->almacen_id)
+                ->where('tipo_comprobante', $this->tipo_comprobante)->where('serie', $serie)
+                ->max('correlativo');
+            $correlativo = (int) $ultimo + 1;
+            if ($correlativo > 2147483647) {
+                throw ValidationException::withMessages(['correlativo' => 'La serie alcanzó su límite. Configura una serie nueva en Ajustes.']);
+            }
             $kardex = app(Kardex::class);
             if (Gate::allows('modificar-precio-venta')) {
                 $kardex->bloquearProductos($this->items);
@@ -161,8 +175,9 @@ class CreateVenta extends Component
 
             $ventaId = Comprobantes::crear(fn () => DB::table('ventas')->insertGetId([
                 'tipo_comprobante' => $this->tipo_comprobante,
-                'serie' => $this->serie,
-                'correlativo' => $this->correlativo,
+                'serie' => $serie,
+                'correlativo' => $correlativo,
+                'solicitud_uuid' => $this->solicitud,
                 'fecha' => $fechaCompleta,
                 'cliente_id' => $this->cliente_id,
                 'almacen_id' => $this->almacen_id,
@@ -170,7 +185,7 @@ class CreateVenta extends Component
                 'observacion' => $this->observacion,
                 'created_at' => now(),
                 'updated_at' => now(),
-            ]), 'Ya existe una venta con este comprobante en el almacén.');
+            ]), 'No se pudo asignar el número de la venta. Vuelve a intentar.');
 
             foreach ($this->items as $item) {
                 // Guardar detalle
@@ -203,7 +218,7 @@ class CreateVenta extends Component
                     : $costoUnitarioInventario;
 
                 Inventarios::create([
-                    'detalle' => "Venta - {$this->serie}-{$this->correlativo}",
+                    'detalle' => "Venta - {$serie}-{$correlativo}",
                     'cantidad_salida' => $item['cantidad'],
                     'costo_salida' => $costoUnitarioInventario,
                     'total_salida' => $totalSalidaContable,
@@ -245,6 +260,7 @@ class CreateVenta extends Component
             'clientes' => Clientes::all(),
             'almacenes' => Almacenes::when(auth()->user()->almacen_id, fn ($query, $id) => $query->whereKey($id))->get(),
             'productos' => Productos::all(),
+            'serieVenta' => ConfiguracionesSistema::obtener('ventas.serie_predeterminada', 'V001'),
             'puedeModificarPrecio' => Gate::allows('modificar-precio-venta'),
         ]);
     }

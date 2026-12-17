@@ -120,13 +120,17 @@ class FlujosOperativosTest extends TestCase
         $this->assertSame(1, Compras::count());
         $this->assertEquals(12, $this->saldo()->cantidad_balance);
 
+        DB::table('ventas')->insert([
+            'almacen_id' => $this->almacen->id, 'cliente_id' => $this->cliente->id,
+            'tipo_comprobante' => 1, 'serie' => 'V001', 'correlativo' => 18, 'fecha' => now(), 'total' => 0,
+        ]);
         $venta = Livewire::test(CreateVenta::class)
             ->set('almacen_id', $this->almacen->id)->set('cliente_id', $this->cliente->id)
-            ->set('serie', 'QA')->set('correlativo', 18)
             ->set('producto_id', $this->producto->id)->set('cantidad', 3)->set('precio', 8)->call('addItem');
         $venta->call('save')->assertRedirect(route('admin.ventas.index'));
-        $venta->call('save')->assertHasErrors('correlativo');
-        $this->assertSame(1, Ventas::count());
+        $venta->call('save')->assertRedirect(route('admin.ventas.index'));
+        $this->assertSame(2, Ventas::count());
+        $this->assertDatabaseHas('ventas', ['serie' => 'V001', 'correlativo' => 19, 'total' => 24]);
         $this->assertEquals(9, $this->saldo()->cantidad_balance);
 
         $transferencia = Livewire::test(CreateTransferencia::class)
@@ -148,7 +152,7 @@ class FlujosOperativosTest extends TestCase
         Livewire::test(TurnosCajaIndex::class)->call('abrirTurno')->assertHasNoErrors();
         $turno = TurnosCaja::firstOrFail();
         Livewire::test(CreateVenta::class)
-            ->set('cliente_id', $this->cliente->id)->set('serie', 'QA')->set('correlativo', 1)
+            ->set('cliente_id', $this->cliente->id)
             ->set('producto_id', $this->producto->id)->set('cantidad', 4)->set('precio', $this->producto->precio)
             ->call('addItem')->call('save')->assertHasNoErrors()->assertRedirect(route('admin.ventas.index'));
         $venta = Ventas::firstOrFail();
