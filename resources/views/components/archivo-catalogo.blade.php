@@ -1,12 +1,18 @@
 @props(['catalogo', 'registro'])
 
 @php($archivado = $registro->archivado_en !== null)
+@php($accion = $archivado ? 'Reactivar' : 'Archivar')
 <form action="{{ route('admin.catalogos.archivo', [$catalogo, $registro->getKey()]) }}" method="POST" class="inline-block"
-    data-confirmar-operacion="{{ $archivado ? '¿Reactivar este registro?' : '¿Archivar este registro?' }}">
+    data-confirmar-operacion="¿{{ $accion }} este registro?">
     @csrf
     @method('PATCH')
     <input type="hidden" name="archivado" value="{{ $archivado ? 0 : 1 }}">
-    <button type="submit" @class(['text-sm font-semibold hover:underline', 'text-emerald-700' => $archivado, 'text-slate-700' => !$archivado])>
-        {{ $archivado ? 'Reactivar' : 'Archivar' }}
+    <button type="submit" aria-label="{{ $accion }}" title="{{ $accion }}"
+        @class([
+            'inline-flex h-6 w-6 items-center justify-center rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
+            'text-emerald-700 hover:bg-emerald-50' => $archivado,
+            'text-slate-700 hover:bg-slate-100' => !$archivado,
+        ])>
+        <i @class(['fa-solid', 'fa-box-archive' => !$archivado, 'fa-rotate-left' => $archivado]) aria-hidden="true"></i>
     </button>
 </form>
