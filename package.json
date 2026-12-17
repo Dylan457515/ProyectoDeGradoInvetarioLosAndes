@@ -24,6 +24,7 @@
         "chart.js": "4.5.1",
         "flowbite": "^3.1.2",
         "laravel-echo": "^2.6.3",
+        "leaflet": "1.9.4",
         "pusher-js": "^8.6.0",
         "sweetalert2": "11.26.3"
     },

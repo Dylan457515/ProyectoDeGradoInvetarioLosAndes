@@ -18,10 +18,11 @@ tittle="Nuevo Almacén | Inventario"
         <form action="{{ route('admin.almacenes.store') }}" method="POST">
             @csrf
 
-            <div class="mb-4 grid grid-cols-2 gap-4">
+            <div class="mb-4">
                 <x-wire-input name="nombre" label="Nombre del Almacén" placeholder="Ej: Senkata" value="{{ old('nombre') }}" required />
-                <x-wire-input name="ubicacion" label="Ubicación" placeholder="Dirección del almacén" value="{{ old('ubicacion') }}" />
             </div>
+
+            <x-ubicacion-almacen />
 
             <div class="flex justify-end">
                 <x-wire-button type="submit" blue>Guardar Almacén</x-wire-button>

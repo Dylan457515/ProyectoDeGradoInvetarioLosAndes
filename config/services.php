@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'photon' => ['url' => env('PHOTON_URL', 'https://photon.komoot.io')],
+    'mapa' => ['teselas' => env('MAPA_TESELAS_URL') ?: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
     'gemini' => [
         'enabled' => env('CONTROL_GEMINI_ENABLED', false),
         'key' => env('GEMINI_API_KEY'),

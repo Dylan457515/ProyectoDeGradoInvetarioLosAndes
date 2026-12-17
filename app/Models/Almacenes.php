@@ -18,6 +18,8 @@ class Almacenes extends Model
     protected $fillable = [
         'nombre',
         'ubicacion',
+        'latitud',
+        'longitud',
     ];
 
     public function inventarios()

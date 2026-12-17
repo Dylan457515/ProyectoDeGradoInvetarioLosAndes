@@ -19,10 +19,11 @@ tittle="Editar Almacén | Inventario"
             @csrf
             @method('PUT')
 
-            <div class="mb-4 grid grid-cols-2 gap-4">
+            <div class="mb-4">
                 <x-wire-input name="nombre" label="Nombre del Almacén" placeholder="Ej: Senkata" value="{{ old('nombre', $almacen->nombre) }}" required />
-                <x-wire-input name="ubicacion" label="Ubicación" placeholder="Dirección del almacén" value="{{ old('ubicacion', $almacen->ubicacion) }}" />
             </div>
+
+            <x-ubicacion-almacen :almacen="$almacen" />
 
             <div class="flex justify-end">
                 <x-wire-button type="submit" blue>Actualizar Almacén</x-wire-button>

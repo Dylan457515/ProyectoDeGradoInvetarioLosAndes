@@ -26,6 +26,7 @@ use App\Http\Controllers\Admin\CredencialesController;
 use App\Http\Controllers\Admin\CorreoSalienteController;
 use App\Http\Controllers\Admin\AvisosController;
 use App\Http\Controllers\Admin\UsuarioController;
+use App\Http\Controllers\Admin\UbicacionAlmacenController;
 use Illuminate\Support\Facades\Route;
 
 // Dashboard
@@ -52,6 +53,11 @@ Route::resource('usuarios', UsuarioController::class)
     ->parameters(['usuarios' => 'usuario']);
 
 // Mantenimientos
+Route::controller(UbicacionAlmacenController::class)->prefix('almacenes/ubicacion')
+    ->middleware(['can:gestionar-catalogos', 'throttle:12,1'])->group(function () {
+        Route::get('buscar', 'buscar')->name('almacenes.ubicacion.buscar');
+        Route::get('direccion', 'direccion')->name('almacenes.ubicacion.direccion');
+    });
 Route::patch('catalogos/{catalogo}/{id}/archivo', [CatalogoController::class, 'cambiarArchivo'])
     ->whereNumber('id')->middleware('can:gestionar-catalogos')->name('catalogos.archivo');
 Route::resource('categorias', CategoriaController::class)->except(['show', 'destroy'])->middlewareFor(['create', 'store', 'edit', 'update'], 'can:gestionar-catalogos');

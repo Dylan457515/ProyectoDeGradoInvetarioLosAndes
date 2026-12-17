@@ -8,6 +8,12 @@ use Illuminate\Http\Request;
 
 class AlmacenController extends Controller
 {
+    private const REGLAS_UBICACION = [
+        'ubicacion' => 'nullable|required_with:latitud,longitud|string|max:255',
+        'latitud' => 'nullable|required_with:longitud|numeric|between:-90,90',
+        'longitud' => 'nullable|required_with:latitud|numeric|between:-180,180',
+    ];
+
     // Listar almacenes
     public function index()
     {
@@ -25,7 +31,7 @@ class AlmacenController extends Controller
     {
         $data = $request->validate([
             'nombre' => 'required|string|max:255|unique:almacenes',
-            'ubicacion' => 'nullable|string|max:1000',
+            ...self::REGLAS_UBICACION,
         ]);
 
         $almacen = Almacenes::create($data);
@@ -50,7 +56,7 @@ class AlmacenController extends Controller
     {
         $data = $request->validate([
             'nombre' => 'required|string|max:255|unique:almacenes,nombre,' . $almacene->id,
-            'ubicacion' => 'nullable|string|max:1000',
+            ...self::REGLAS_UBICACION,
         ]);
 
         $almacene->update($data);
