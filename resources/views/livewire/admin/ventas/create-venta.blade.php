@@ -6,9 +6,11 @@
                 <option value="2">Boleta</option>
             </x-wire-native-select>
 
-            <div class="md:col-span-2 text-sm">
-                <p class="font-medium text-slate-800">Serie <span class="font-semibold">{{ $serieVenta }}</span></p>
-                <p class="mt-1 text-slate-600">El correlativo se asigna al finalizar la venta.</p>
+            <x-wire-input id="venta-serie" label="Serie" :value="$serieVenta" readonly class="bg-slate-50" />
+
+            <div>
+                <x-wire-input id="venta-correlativo" label="Correlativo" value="Automático" readonly class="bg-slate-50"
+                    title="Se asigna al finalizar la venta" />
                 <x-input-error for="correlativo" class="mt-1" />
                 <x-input-error for="solicitud" class="mt-1" />
             </div>

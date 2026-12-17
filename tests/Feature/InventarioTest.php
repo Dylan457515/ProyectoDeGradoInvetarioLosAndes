@@ -87,7 +87,7 @@ class InventarioTest extends TestCase
 
         $venta = Livewire::actingAs($vendedor)->test(CreateVenta::class)
             ->assertSee('Precio de catálogo')->assertSee('data-precio-catalogo', false)->assertDontSee('wire:model="precio"', false)
-            ->assertSee('El correlativo se asigna al finalizar la venta.')
+            ->assertSee('value="Automático"', false)->assertSee('id="venta-serie"', false)
             ->set('cliente_id', $cliente->id)
             ->set('producto_id', $producto->id)->assertSet('precio', 15)
             ->set('cantidad', 2)->set('precio', 1)->call('addItem')->assertHasNoErrors()->assertSet('total', 30);
