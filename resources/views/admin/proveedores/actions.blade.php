@@ -1,7 +1,5 @@
-<div class="flex space-x-2">
-    <a aria-label="Editar proveedor" href="{{ route('admin.proveedores.edit', $proveedore) }}" class="text-blue-500 hover:text-blue-700">
-        <i class="fa-solid fa-pen-to-square"></i>
-    </a>
+<div class="flex items-center gap-1">
+    <x-accion-icono icono="fa-pen-to-square" etiqueta="Editar proveedor" :href="route('admin.proveedores.edit', $proveedore)" />
 
     <x-archivo-catalogo catalogo="proveedores" :registro="$proveedore" />
 </div>

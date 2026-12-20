@@ -37,7 +37,8 @@
             <div class="flex flex-wrap gap-2">
                 <button type="button" data-confirmar-punto class="ajustes-boton ajustes-boton--primario disabled:opacity-50" disabled>Confirmar punto</button>
                 <button type="button" data-marcar-centro class="ajustes-boton">Marcar centro del mapa</button>
-                <button type="button" data-quitar-punto class="ajustes-boton" @if ($latitud === null || $longitud === null) hidden @endif>Quitar punto</button>
+                <x-accion-icono icono="fa-xmark" etiqueta="Quitar punto del mapa" class="h-10 border border-slate-300"
+                    data-quitar-punto :hidden="$latitud === null || $longitud === null" />
             </div>
         </div>
     </details>

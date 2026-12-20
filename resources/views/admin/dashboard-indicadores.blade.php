@@ -109,11 +109,9 @@
             }
             const accion = fila.insertCell();
             accion.className = 'px-2 py-2 text-right';
-            const quitar = document.createElement('button');
-            quitar.type = 'button';
-            quitar.textContent = 'Quitar';
-            quitar.className = 'ajustes-boton';
-            quitar.setAttribute('aria-label', 'Quitar ' + serie.producto);
+            const quitar = document.getElementById('plantilla-quitar-comparacion').content.firstElementChild.cloneNode(true);
+            quitar.title = 'Quitar ' + serie.producto + ' de la comparación';
+            quitar.setAttribute('aria-label', quitar.title);
             quitar.addEventListener('click', () => {
                 elegidos = elegidos.filter(id => id !== String(serie.id));
                 mostrar();

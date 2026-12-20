@@ -13,5 +13,5 @@
     <label class="text-sm">{{ $esOrden ? 'Precio unitario (Bs.)' : 'Costo unitario para stock nuevo (Bs.)' }}
         <input type="number" min="0" step="{{ $esOrden ? '0.01' : '0.0001' }}" name="lineas[{{ $indice }}][{{ $esOrden ? 'precio' : 'costo' }}]" value="{{ $linea[$esOrden ? 'precio' : 'costo'] ?? '' }}" class="mt-1 w-full rounded-md border-gray-300" @required($esOrden)>
     </label>
-    <button type="button" class="justify-self-start rounded-lg border border-gray-300 px-3 py-2 text-sm" data-quitar>Quitar</button>
+    <x-accion-icono icono="fa-xmark" etiqueta="Quitar producto" class="justify-self-start border border-slate-300" data-quitar />
 </div>

@@ -1,7 +1,5 @@
-<div class="flex space-x-2">
-    <a aria-label="Editar identidad" href="{{ route('admin.identidades.edit', $identidade) }}" class="text-blue-500 hover:text-blue-700">
-        <i class="fa-solid fa-pen-to-square"></i>
-    </a>
+<div class="flex items-center gap-1">
+    <x-accion-icono icono="fa-pen-to-square" etiqueta="Editar identidad" :href="route('admin.identidades.edit', $identidade)" />
 
     <x-archivo-catalogo catalogo="identidades" :registro="$identidade" />
 </div>

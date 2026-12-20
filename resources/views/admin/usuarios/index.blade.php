@@ -40,7 +40,8 @@
                             </td>
                             <td class="px-5 py-3">
                                 <div class="flex items-center gap-3">
-                                    <a data-confirmacion-sensible class="font-semibold text-blue-700 hover:underline" href="{{ route('admin.usuarios.edit', $usuario) }}">Editar<span class="sr-only"> a {{ $usuario->name }}</span></a>
+                                    <x-accion-icono icono="fa-pen-to-square" etiqueta="Editar a {{ $usuario->name }}"
+                                        :href="route('admin.usuarios.edit', $usuario)" data-confirmacion-sensible />
                                     @if ($bloqueos[$usuario->id])
                                         <form data-confirmacion-sensible method="post" action="{{ route('admin.usuarios.desbloquear', ['usuario' => $usuario, 'buscar' => $busqueda, 'page' => $usuarios->currentPage()]) }}">
                                             @csrf

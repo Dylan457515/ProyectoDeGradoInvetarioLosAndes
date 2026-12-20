@@ -24,8 +24,10 @@
                     lineas.append(nueva);
                     lineas.lastElementChild.querySelector('select').focus();
                 }
-                if (event.target.hasAttribute('data-quitar') && lineas.children.length > 1) {
-                    event.target.closest('[data-linea]').remove();
+                const quitar = event.target.closest('[data-quitar]');
+                if (quitar && lineas.children.length > 1) {
+                    quitar.closest('[data-linea]').remove();
+                    lineas.lastElementChild.querySelector('select').focus();
                 }
             });
         });

@@ -1,7 +1,5 @@
-<div class="flex space-x-2">
-    <a aria-label="Editar categoría" href="{{ route('admin.categorias.edit', $categoria) }}" class="text-blue-500 hover:text-blue-700">
-        <i class="fa-solid fa-pen-to-square"></i>
-    </a>
+<div class="flex items-center gap-1">
+    <x-accion-icono icono="fa-pen-to-square" etiqueta="Editar categoría" :href="route('admin.categorias.edit', $categoria)" />
 
     <x-archivo-catalogo catalogo="categorias" :registro="$categoria" />
 </div>

@@ -9,7 +9,7 @@
     <input type="hidden" name="archivado" value="{{ $archivado ? 0 : 1 }}">
     <button type="submit" aria-label="{{ $accion }}" title="{{ $accion }}"
         @class([
-            'inline-flex h-6 w-6 items-center justify-center rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
+            'inline-flex h-9 w-9 items-center justify-center rounded-md text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
             'text-emerald-700 hover:bg-emerald-50' => $archivado,
             'text-slate-700 hover:bg-slate-100' => !$archivado,
         ])>

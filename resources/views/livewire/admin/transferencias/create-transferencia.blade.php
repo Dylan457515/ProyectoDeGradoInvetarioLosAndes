@@ -134,9 +134,7 @@
                                     <td class="py-2.5 px-3 text-center font-bold text-blue-600">{{ $item['cantidad'] }}</td>
                                     <td class="py-2.5 px-3 text-right font-mono">Bs. {{ number_format($item['subtotal'], 2) }}</td>
                                     <td class="py-2.5 px-3 text-center">
-                                        <button wire:click="removeItem({{ $index }})" class="text-red-500 hover:text-red-700 text-xs">
-                                            <i class="fa-solid fa-trash"></i>
-                                        </button>
+                                        <x-accion-icono icono="fa-xmark" etiqueta="Quitar producto" wire:click="removeItem({{ $index }})" />
                                     </td>
                                 </tr>
                             @empty

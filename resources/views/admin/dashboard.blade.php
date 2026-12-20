@@ -150,6 +150,9 @@ tittle="Inicio | Control Inventarios"
                                 </tr></thead>
                                 <tbody id="comparacion-filas" class="divide-y divide-slate-100"></tbody>
                             </table>
+                            <template id="plantilla-quitar-comparacion">
+                                <x-accion-icono icono="fa-xmark" etiqueta="Quitar de la comparación" />
+                            </template>
                         </div>
                     </div>
                 @else
