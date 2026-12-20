@@ -37,7 +37,10 @@ class EspacioAlmacenTest extends TestCase
         $this->post(route('admin.espacio.ubicar', $sede), $datos + ['reserva_id' => DB::table('reservas_zona')->value('id')])
             ->assertSessionHasNoErrors();
         $this->get(route('admin.espacio.index', ['sede' => $sede->id]))->assertOk()
-            ->assertSee('Estante A')->assertSee('4 ocupadas')->assertSee('CAJA');
+            ->assertSee('Estante A')->assertSee('4 ocupadas')->assertSee('CAJA')
+            ->assertSeeInOrder(['aria-label="Ruta de navegación"', route('admin.dashboard'), route('admin.almacenes.index'),
+                'aria-current="page">Espacio y rotación</span>', 'id="almacen-espacio"', 'Posiciones libres'], false)
+            ->assertDontSee('<h6', false);
         $this->assertEquals(32, app(Kardex::class)->ultimo($producto->id, $sede->id)->cantidad_balance);
         $this->assertDatabaseHas('lotes_almacen', ['codigo' => 'CAJA', 'cantidad' => 20]);
         $this->assertDatabaseHas('historial_lotes', ['accion' => 'ubicado', 'cantidad' => 20]);

@@ -1,29 +1,22 @@
 @if (count($breadcrumbs))
-
-
-    <nav class="min-w-0 flex-1">
+    <nav class="min-w-0 flex-1" aria-label="Ruta de navegación">
         <ol class="flex flex-wrap items-center">
-            @foreach ($breadcrumbs as $index => $item)
+            @foreach ($breadcrumbs as $item)
                 <li class="text-sm leading-normal text-slate-700 flex items-center">
-                    @isset($item['href'])
+                    @if ($loop->last)
+                        <span class="font-semibold text-slate-900" aria-current="page">{{ $item['name'] }}</span>
+                    @elseif (isset($item['href']))
                         <a href="{{ $item['href'] }}" class="opacity-60 hover:opacity-100 transition">
                             {{ $item['name'] }}
                         </a>
                     @else
                         <span class="font-medium">{{ $item['name'] }}</span>
-                    @endisset
-                    @if ($index < count($breadcrumbs) - 1)
-                        {{-- Si no es el último elemento, muestra la barra de separación --}}
-                        <span class="mx-2 sm:mx-3 text-gray-400 font-bold text-sm">/</span>
                     @endif
+                    @unless ($loop->last)
+                        <span class="mx-2 sm:mx-3 text-gray-400 font-bold text-sm" aria-hidden="true">/</span>
+                    @endunless
                 </li>
             @endforeach
         </ol>
-        @if (count($breadcrumbs) > 1)
-            <h6 class="font-bold text-gray-800 text-sm sm:text-base mt-0.5 truncate">
-                {{ end($breadcrumbs)['name'] }}
-            </h6>
-        @endif
     </nav>
-
 @endif

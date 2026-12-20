@@ -1,18 +1,22 @@
-<x-admin-layout tittle="Espacio y rotación | Control" :breadcrumbs="[['name' => 'Almacenes', 'href' => route('admin.almacenes.index')], ['name' => 'Espacio y rotación']]">
+<x-admin-layout tittle="Espacio y rotación | Control" :breadcrumbs="[
+    ['name' => 'Inicio', 'href' => route('admin.dashboard')],
+    ['name' => 'Almacenes', 'href' => route('admin.almacenes.index')],
+    ['name' => 'Espacio y rotación'],
+]">
+    @if ($sede)
+        <x-slot name="action">
+            <form method="get" class="flex flex-wrap items-center gap-2">
+                <label for="almacen-espacio" class="text-sm font-medium text-slate-700">Almacén</label>
+                <select id="almacen-espacio" name="sede" class="min-w-0 flex-1 rounded-lg border-slate-300 text-sm">
+                    @foreach ($sedes as $opcion)
+                        <option value="{{ $opcion->id }}" @selected($opcion->is($sede))>{{ $opcion->nombre }}</option>
+                    @endforeach
+                </select>
+                <button class="ajustes-boton whitespace-nowrap">Ver sede</button>
+            </form>
+        </x-slot>
+    @endif
     <div class="mx-auto max-w-7xl space-y-5">
-        <div class="flex flex-wrap items-end justify-between gap-3">
-            <h1 class="text-xl font-semibold text-slate-900">Espacio y rotación</h1>
-            @if ($sede)
-                <form method="get" class="flex items-end gap-2">
-                    <x-wire-native-select name="sede" label="Almacén">
-                        @foreach ($sedes as $opcion)
-                            <option value="{{ $opcion->id }}" @selected($opcion->is($sede))>{{ $opcion->nombre }}</option>
-                        @endforeach
-                    </x-wire-native-select>
-                    <button class="ajustes-boton">Ver sede</button>
-                </form>
-            @endif
-        </div>
         @session('status') <p role="status" class="rounded-lg bg-emerald-50 px-4 py-3 text-emerald-900">{{ $value }}</p> @endsession
         <x-validation-errors />
         @if (!$sede)
