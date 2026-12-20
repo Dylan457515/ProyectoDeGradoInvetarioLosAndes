@@ -123,6 +123,33 @@
     </section>
     @endif
     @can('administrar-ajustes')
+        <section id="bases-de-datos" class="mt-7 scroll-mt-24 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h2 class="text-lg font-semibold">Estado de las bases de datos</h2>
+            <p class="mb-4 mt-1 text-sm text-slate-600">Comprueba si Control puede leer la base principal y la de auditoría.</p>
+            @session('estado_bases')
+                <div role="status" class="mb-4">
+                    <dl class="grid gap-3 sm:grid-cols-2">
+                        @foreach ($value['conexiones'] as $nombre => $disponible)
+                            <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 px-4 py-3">
+                                <dt class="text-sm font-semibold">{{ $nombre }}</dt>
+                                <dd @class([
+                                    'rounded-full px-2 py-1 text-xs font-semibold',
+                                    'bg-emerald-100 text-emerald-900' => $disponible,
+                                    'bg-red-100 text-red-900' => !$disponible,
+                                ])>{{ $disponible ? 'Conectada' : 'Sin respuesta de lectura' }}</dd>
+                            </div>
+                        @endforeach
+                    </dl>
+                    <p class="mt-3 text-xs text-slate-600">Verificado el {{ $value['verificado'] }}</p>
+                </div>
+            @endsession
+            <form method="post" action="{{ route('admin.configuracion.bases.verificar') }}">
+                @csrf
+                <button class="ajustes-boton ajustes-boton--primario">
+                    <x-heroicon-o-circle-stack class="ajustes-icono" aria-hidden="true" /> Verificar conexión
+                </button>
+            </form>
+        </section>
         <section id="seguridad" class="mt-7 scroll-mt-24 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
             <h2 class="text-lg font-semibold">Seguridad de acceso</h2>
             <p class="mb-4 mt-1 text-sm text-slate-600">Al alcanzar el límite de contraseñas incorrectas, el acceso con contraseña para ese correo se bloquea temporalmente.</p>

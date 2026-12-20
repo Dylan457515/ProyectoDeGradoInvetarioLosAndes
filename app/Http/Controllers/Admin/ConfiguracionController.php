@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use PDOException;
 
 class ConfiguracionController extends Controller
 {
@@ -24,6 +25,27 @@ class ConfiguracionController extends Controller
             'campos' => Ajustes::CAMPOS + Ajustes::SEGURIDAD,
             'ajustes' => $marca->datos(),
             'factores' => FactoresEstacionales::orderBy('nombre_evento')->get(),
+        ]);
+    }
+
+    public function verificarBases()
+    {
+        $estados = [];
+        foreach ([
+            'Base principal' => [null, 'inventarios'],
+            'Base de auditoría' => ['auditoria', 'registro_auditoria'],
+        ] as $nombre => [$conexion, $tabla]) {
+            try {
+                DB::connection($conexion)->table($tabla)->select('id')->first();
+                $estados[$nombre] = true;
+            } catch (PDOException) {
+                $estados[$nombre] = false;
+            }
+        }
+
+        return redirect(route('admin.configuracion.index').'#bases-de-datos')->with('estado_bases', [
+            'verificado' => now()->format('d/m/Y H:i:s'),
+            'conexiones' => $estados,
         ]);
     }
 

@@ -22,6 +22,25 @@ class AdministracionControlTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_solo_superadministracion_puede_verificar_las_bases_por_separado(): void
+    {
+        config(['database.connections.auditoria' => [
+            'driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '',
+        ]]);
+        $ruta = route('admin.configuracion.bases.verificar');
+        $this->actingAs(User::factory()->create(['rol' => User::ROLE_GERENTE]))
+            ->postJson($ruta)->assertForbidden();
+
+        $this->actingAs(User::factory()->create(['rol' => User::ROLE_SUPER_ADMIN]));
+        $this->post($ruta)->assertRedirect(route('admin.configuracion.index').'#bases-de-datos')
+            ->assertSessionHas('estado_bases.conexiones', ['Base principal' => true, 'Base de auditoría' => false]);
+        $this->get(route('admin.configuracion.index'))->assertOk()
+            ->assertSee('Verificar conexión')->assertSee('Sin respuesta de lectura');
+
+        \Illuminate\Support\Facades\Schema::connection('auditoria')->create('registro_auditoria', fn ($tabla) => $tabla->id());
+        $this->post($ruta)->assertSessionHas('estado_bases.conexiones', ['Base principal' => true, 'Base de auditoría' => true]);
+    }
+
     public function test_superadministrador_crea_usuarios_y_protege_su_propio_acceso(): void
     {
         $admin = User::factory()->create(['rol' => User::ROLE_SUPER_ADMIN, 'activo' => true]);

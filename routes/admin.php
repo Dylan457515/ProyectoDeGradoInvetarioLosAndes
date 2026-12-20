@@ -130,6 +130,8 @@ Route::controller(AuditoriaController::class)->prefix('auditoria')->name('audito
 Route::get('apariencia.css', [ConfiguracionController::class, 'estilosPanel'])->name('apariencia.estilos');
 Route::middleware('can:administrar-ajustes')->group(function () {
     Route::get('configuracion', [ConfiguracionController::class, 'index'])->name('configuracion.index');
+    Route::post('configuracion/bases-de-datos/verificar', [ConfiguracionController::class, 'verificarBases'])
+        ->middleware('throttle:10,1,verificar-bases:')->name('configuracion.bases.verificar');
     Route::put('configuracion', [ConfiguracionController::class, 'update'])->name('configuracion.update');
     Route::put('configuracion/apariencia', [ConfiguracionController::class, 'apariencia'])->name('configuracion.apariencia');
     Route::get('configuracion/logo-original', [ConfiguracionController::class, 'original'])->name('configuracion.logo-original');

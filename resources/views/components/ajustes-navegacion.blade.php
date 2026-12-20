@@ -11,6 +11,7 @@
     }
     if (auth()->user()->can('administrar-ajustes')) {
         $secciones[] = [null, 'Módulos', 'squares-2x2'];
+        $secciones[] = ['bases-de-datos', 'Base de datos', 'circle-stack'];
         $secciones[] = ['seguridad', 'Seguridad', 'shield-check'];
         $secciones[] = ['credenciales', 'Claves API y permisos', 'key'];
         $secciones[] = ['correo', 'Correo saliente', 'envelope'];
