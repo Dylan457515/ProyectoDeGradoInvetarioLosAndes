@@ -11,6 +11,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $titulo }} | {{ $identidad['nombre'] }}</title>
+    <x-favicon />
     <link rel="stylesheet" href="{{ \Illuminate\Support\Facades\Vite::asset('resources/css/app.css') }}">
     @if ($inicio)<link rel="stylesheet" href="{{ route('admin.apariencia.estilos', absolute: false) }}">@endif
 </head>
@@ -29,12 +30,12 @@
                 <a class="ajustes-boton" href="{{ route('admin.dashboard') }}">Volver al inicio</a>
             @endif
         </div>
-        @if ($ajustes)
-            <x-ajustes-navegacion />
-        @endif
         <h1 class="sr-only">{{ $titulo }}</h1>
-
-        {{ $slot }}
+        @if ($ajustes)
+            <x-ajustes-marco>{{ $slot }}</x-ajustes-marco>
+        @else
+            {{ $slot }}
+        @endif
     </main>
 </body>
 </html>

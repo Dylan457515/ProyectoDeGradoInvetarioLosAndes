@@ -6,7 +6,7 @@
     $actual = old('tema_panel', $ajustes['tema_panel']);
 @endphp
 
-<section id="apariencia" class="mt-7 scroll-mt-24 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+<section id="apariencia" data-ajustes-panel="apariencia" class="scroll-mt-24 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
     <h2 class="mb-1 text-lg font-semibold">Apariencia del panel</h2>
     <p class="mb-5 text-sm text-slate-600">Elige los colores de la barra superior y el menú lateral. El tema aplica sus colores a los botones automáticamente.</p>
 

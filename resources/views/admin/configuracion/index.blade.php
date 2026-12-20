@@ -1,11 +1,12 @@
 <x-admin-layout tittle="Ajustes | Control" :breadcrumbs="[['name' => 'Ajustes']]">
     @session('status')<p role="status" class="mb-4 rounded-lg bg-emerald-50 px-4 py-3 text-emerald-900">{{ $value }}</p>@endsession
-    <x-ajustes-navegacion />
-    <form method="post" enctype="multipart/form-data" action="{{ route('admin.configuracion.update') }}" class="space-y-5">
+    <x-validation-errors />
+    <x-ajustes-marco>
+    <form id="ajustes-generales" method="post" enctype="multipart/form-data" action="{{ route('admin.configuracion.update') }}" class="space-y-5">
         @csrf
         @method('PUT')
-        <x-validation-errors />
-        <section id="identidad" class="scroll-mt-24 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <input type="hidden" name="_seccion" value="{{ old('_seccion', 'identidad') }}">
+        <section id="identidad" data-ajustes-panel="identidad" class="scroll-mt-24 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
             <h2 class="mb-4 text-lg font-semibold">Identidad y contacto</h2>
             <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach (['nombre','empresa','lema','nit','direccion','telefono','pie'] as $campo)
@@ -19,7 +20,7 @@
                 </label>
             </div>
         </section>
-        <section id="marca" class="scroll-mt-24 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section id="marca" data-ajustes-panel="marca" class="scroll-mt-24 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
             <h2 class="mb-4 text-lg font-semibold">Logo</h2>
             <div class="grid gap-6 lg:grid-cols-[220px_1fr]">
                 <div>
@@ -65,7 +66,7 @@
                 </div>
             </div>
         </section>
-        <section id="operacion" class="scroll-mt-24 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section id="operacion" data-ajustes-panel="operacion" class="scroll-mt-24 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
             <h2 class="mb-4 text-lg font-semibold">Operación e impresión</h2>
             <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach (['minimo','reposicion','cobertura','serie_compra','serie_venta'] as $campo)
@@ -98,7 +99,7 @@
     </form>
     <x-ajustes-apariencia :ajustes="$ajustes" />
     @if (app(\App\Services\Modulos::class)->visible('pronostico'))
-    <section id="estacionalidad" class="mt-7 scroll-mt-24 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    <section id="estacionalidad" data-ajustes-panel="estacionalidad" class="scroll-mt-24 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
         <h2 class="mb-4 text-lg font-semibold">Factores de estacionalidad</h2>
         @forelse ($factores as $factor)
             <form method="post" action="{{ route('admin.configuracion.factor', $factor) }}"
@@ -123,7 +124,7 @@
     </section>
     @endif
     @can('administrar-ajustes')
-        <section id="bases-de-datos" class="mt-7 scroll-mt-24 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section id="bases-de-datos" data-ajustes-panel="bases-de-datos" class="scroll-mt-24 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
             <h2 class="text-lg font-semibold">Estado de las bases de datos</h2>
             <p class="mb-4 mt-1 text-sm text-slate-600">Comprueba si Control puede leer la base principal y la de auditoría.</p>
             @session('estado_bases')
@@ -150,7 +151,7 @@
                 </button>
             </form>
         </section>
-        <section id="seguridad" class="mt-7 scroll-mt-24 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section id="seguridad" data-ajustes-panel="seguridad" class="scroll-mt-24 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
             <h2 class="text-lg font-semibold">Seguridad de acceso</h2>
             <p class="mb-4 mt-1 text-sm text-slate-600">Al alcanzar el límite de contraseñas incorrectas, el acceso con contraseña para ese correo se bloquea temporalmente.</p>
             <p class="mb-4 text-sm text-slate-700">Para cambiar la política o restablecer ajustes, <a data-confirmacion-sensible data-confirmacion-en-pagina href="{{ route('admin.configuracion.confirmar') }}" class="font-semibold text-blue-800 underline">confirma tu identidad</a> antes de editar. La confirmación dura cinco minutos.</p>
@@ -168,7 +169,7 @@
                 </button>
             </form>
         </section>
-        <section class="mt-7 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section data-ajustes-panel="seguridad" class="mt-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
             <details>
                 <summary class="cursor-pointer font-semibold text-slate-900">Restablecer ajustes</summary>
                 <p class="mb-4 mt-2 text-sm text-slate-600">Recupera los valores iniciales de identidad, encuadre del logo cargado, operación, impresión y seguridad. Los bloqueos de acceso vigentes caducan en su plazo original.</p>
@@ -185,7 +186,65 @@
             </details>
         </section>
     @endcan
+    </x-ajustes-marco>
     @push('js')
+    <script>
+        (() => {
+            const enlaces = [...document.querySelectorAll('[data-ajustes-seccion]')];
+            const paneles = [...document.querySelectorAll('[data-ajustes-panel]')];
+            const generales = document.getElementById('ajustes-generales');
+            const campoSeccion = generales.elements.namedItem('_seccion');
+            const etiquetaActual = document.querySelector('[data-ajustes-actual]');
+            const camposConError = @js($errors->keys());
+            let atendiendoError = false;
+
+            function mostrar(seccion, enfocar = false) {
+                const enlace = enlaces.find(item => item.dataset.ajustesSeccion === seccion) ?? enlaces[0];
+                const id = enlace.dataset.ajustesSeccion;
+                const panel = document.getElementById(id);
+                paneles.forEach(item => item.hidden = item.dataset.ajustesPanel !== id);
+                generales.hidden = !generales.contains(panel);
+                if (!generales.hidden) campoSeccion.value = id;
+                etiquetaActual.textContent = ' · ' + enlace.textContent.trim();
+                enlaces.forEach(item => item.dataset.ajustesSeccion === id
+                    ? item.setAttribute('aria-current', 'location') : item.removeAttribute('aria-current'));
+
+                if (enfocar) {
+                    const titulo = panel.querySelector('h2');
+                    titulo.tabIndex = -1;
+                    titulo.focus({ preventScroll: true });
+                    panel.scrollIntoView({ block: 'nearest' });
+                }
+            }
+
+            for (const enlace of enlaces) {
+                enlace.addEventListener('click', evento => {
+                    if (evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.altKey) return;
+                    evento.preventDefault();
+                    if (location.hash !== enlace.hash) history.pushState(null, '', enlace.hash);
+                    const menu = enlace.closest('[data-ajustes-menu]');
+                    if (menu) menu.open = false;
+                    mostrar(enlace.dataset.ajustesSeccion, true);
+                });
+            }
+
+            document.addEventListener('invalid', evento => {
+                const panel = evento.target.closest('[data-ajustes-panel]');
+                if (!panel || atendiendoError) return;
+                atendiendoError = true;
+                const id = panel.dataset.ajustesPanel;
+                if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
+                mostrar(id);
+                queueMicrotask(() => atendiendoError = false);
+            }, true);
+
+            const campoInvalido = [...document.querySelectorAll('[data-ajustes-panel] [name]')]
+                .find(item => item.type !== 'hidden' && camposConError.includes(item.name));
+            mostrar(campoInvalido?.closest('[data-ajustes-panel]').dataset.ajustesPanel || location.hash.slice(1));
+            window.addEventListener('hashchange', () => mostrar(location.hash.slice(1)));
+            window.addEventListener('popstate', () => mostrar(location.hash.slice(1)));
+        })();
+    </script>
     <script>
         const lienzo = document.getElementById('vista-logo');
         const ctx = lienzo.getContext('2d');

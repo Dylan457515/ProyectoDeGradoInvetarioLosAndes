@@ -1,6 +1,6 @@
 <x-pantalla-sensible-layout titulo="Claves API y permisos" ajustes>
         @include('admin.operaciones.avisos')
-        <div class="grid gap-4 lg:grid-cols-2">
+        <div class="grid gap-4 xl:grid-cols-2">
             @foreach ([
                 'gemini' => 'API de Gemini',
                 'google' => 'Inicio de sesión · Google',

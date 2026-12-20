@@ -10,6 +10,7 @@ Route::get('/user/confirmacion-sensible/estado', [ConfirmacionSensibleController
 Route::post('/user/confirm-password/cancelar', [ConfirmacionSensibleController::class, 'cancelar'])
     ->middleware('auth')->name('password.confirm.cancelar');
 Route::get('/marca/logo.png', [\App\Http\Controllers\Admin\ConfiguracionController::class, 'logo'])->name('marca.logo');
+Route::get('/favicon.ico', [\App\Http\Controllers\Admin\ConfiguracionController::class, 'favicon'])->name('marca.favicon');
 Route::controller(GoogleAccesoController::class)->middleware(['guest', 'throttle:12,1'])->group(function () {
     Route::get('/acceso/google', 'iniciar')->name('google.iniciar');
     Route::get('/acceso/google/respuesta', 'volver')->name('google.respuesta');

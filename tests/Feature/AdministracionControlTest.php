@@ -108,6 +108,14 @@ class AdministracionControlTest extends TestCase
             ->assertOk()->assertSee('Inactivo')->assertDontSee('data-presencia-usuario', false);
     }
 
+    public function test_el_favicon_es_transparente_cuando_no_hay_logo_configurado(): void
+    {
+        $this->get(route('login'))->assertOk()->assertSee('rel="icon" href="/favicon.ico?v=1"', false);
+        $favicon = $this->get(route('marca.favicon'))->assertOk()
+            ->assertHeader('Content-Type', 'image/svg+xml')->assertSee('<svg', false);
+        $this->get(route('marca.favicon'), ['If-None-Match' => $favicon->headers->get('ETag')])->assertStatus(304);
+    }
+
     public function test_ajustes_guardan_imagen_encuadre_y_visibilidad(): void
     {
         Storage::fake('local');
@@ -127,6 +135,23 @@ class AdministracionControlTest extends TestCase
         $this->assertFalse($marca->visible('login'));
         $this->assertTrue($marca->visible('panel'));
         $this->get(route('marca.logo'))->assertOk()->assertHeader('Content-Type', 'image/png');
+        $this->get(route('marca.favicon'))->assertOk()->assertHeader('Content-Type', 'image/png');
+    }
+
+    public function test_ajustes_muestra_secciones_agrupadas_y_vuelve_a_la_seccion_guardada(): void
+    {
+        $this->actingAs(User::factory()->create(['rol' => User::ROLE_SUPER_ADMIN]));
+        $this->get(route('admin.configuracion.index'))->assertOk()
+            ->assertSee('aria-label="Navegación de ajustes"', false)
+            ->assertSee('data-ajustes-panel="operacion"', false)
+            ->assertSeeInOrder(['>General</p>', '>Operación</p>', '>Administración</p>', '>Integraciones</p>'], false);
+
+        $perfil = app(Ajustes::class)->valores();
+        $this->put(route('admin.configuracion.update'), [...$perfil, '_seccion' => 'operacion', 'minimo' => 8])
+            ->assertRedirect(route('admin.configuracion.index').'#operacion');
+        $this->assertEquals(8, app(Ajustes::class)->valores()['minimo']);
+        $this->get(route('admin.configuracion.modulos.index'))->assertOk()
+            ->assertSee('aria-current="page"', false)->assertSee('Módulos');
     }
 
     public function test_la_apariencia_aplica_temas_globales_y_valida_colores_personalizados(): void

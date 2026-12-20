@@ -12,6 +12,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <title>{{ \Illuminate\Support\Str::before($tittle, ' | ') }} | {{ app(\App\Services\Marca::class)->datos()['nombre'] }}</title>
+    <x-favicon />
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.bunny.net">

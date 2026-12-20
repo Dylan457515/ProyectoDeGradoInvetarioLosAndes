@@ -1,8 +1,8 @@
 <x-admin-layout tittle="Módulos | Control" :breadcrumbs="[['name' => 'Ajustes', 'href' => route('admin.configuracion.index')], ['name' => 'Módulos']]">
-    <x-ajustes-navegacion />
+    <x-ajustes-marco>
     @include('admin.operaciones.avisos')
 
-    <section class="mt-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+    <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
         <h1 class="text-xl font-semibold text-slate-900">Módulos</h1>
         <p class="mb-3 mt-2 text-sm text-slate-700">Los cambios se aplican a todos los usuarios. Sus permisos por rol y almacén siguen vigentes.</p>
         <ul class="mb-5 space-y-1 text-sm text-slate-700">
@@ -45,4 +45,5 @@
             </form>
         </details>
     </section>
+    </x-ajustes-marco>
 </x-admin-layout>

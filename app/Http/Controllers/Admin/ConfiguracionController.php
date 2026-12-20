@@ -94,6 +94,7 @@ class ConfiguracionController extends Controller
         $reglas = array_map(fn ($campo) => $campo[2], Ajustes::CAMPOS);
         $datos = $request->validate([
             ...$reglas,
+            '_seccion' => ['nullable', Rule::in(['identidad', 'marca', 'operacion'])],
             'logo' => 'nullable|file|image|mimes:png,jpg,jpeg,webp|max:2048|dimensions:max_width=2048,max_height=2048',
         ]);
         return Cache::lock('configuracion-global', 20)->block(5, function () use ($request, $ajustes, $marca, $datos) {
@@ -130,7 +131,10 @@ class ConfiguracionController extends Controller
             if ($ruta && $anterior) {
                 Storage::disk('local')->delete($anterior);
             }
-            return to_route('admin.configuracion.index')->with('status', 'Ajustes guardados.');
+            $seccion = $datos['_seccion'] ?? 'identidad';
+            $destino = route('admin.configuracion.index').($seccion === 'identidad' ? '' : '#'.$seccion);
+
+            return redirect($destino)->with('status', 'Ajustes guardados.');
         });
     }
 
@@ -154,6 +158,23 @@ class ConfiguracionController extends Controller
         $respuesta = response($imagen, 200, ['Content-Type' => 'image/png', 'Cache-Control' => 'no-cache']);
         $respuesta->setEtag(hash('sha256', $imagen));
         $respuesta->isNotModified($request);
+        return $respuesta;
+    }
+
+    public function favicon(Request $request, Marca $marca)
+    {
+        $archivo = $marca->archivo();
+        $imagen = $archivo && $marca->datos()['mostrar_logo'] && Storage::disk('local')->exists($archivo)
+            ? $marca->imagen() : null;
+        $contenido = $imagen ?? '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"/>';
+
+        $respuesta = response($contenido, 200, [
+            'Content-Type' => $imagen ? 'image/png' : 'image/svg+xml',
+            'Cache-Control' => 'no-cache',
+        ]);
+        $respuesta->setEtag(hash('sha256', $contenido));
+        $respuesta->isNotModified($request);
+
         return $respuesta;
     }
 }

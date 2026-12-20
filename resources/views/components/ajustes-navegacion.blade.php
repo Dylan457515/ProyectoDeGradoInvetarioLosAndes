@@ -1,57 +1,44 @@
 @php
     $paginaGeneral = request()->routeIs('admin.configuracion.index');
-    $secciones = [
-        ['identidad', 'Identidad', 'identification'],
-        ['marca', 'Logo', 'photo'],
-        ['operacion', 'Operación e impresión', 'printer'],
-        ['apariencia', 'Apariencia', 'paint-brush'],
+    $grupos = [
+        'General' => [
+            ['identidad', 'Identidad', 'identification'],
+            ['marca', 'Logo', 'photo'],
+            ['apariencia', 'Apariencia', 'paint-brush'],
+        ],
+        'Operación' => [['operacion', 'Operación e impresión', 'printer']],
+        'Administración' => [
+            ['modulos', 'Módulos', 'squares-2x2'],
+            ['seguridad', 'Seguridad', 'shield-check'],
+            ['bases-de-datos', 'Base de datos', 'circle-stack'],
+        ],
+        'Integraciones' => [
+            ['credenciales', 'Claves API y permisos', 'key'],
+            ['correo', 'Correo saliente', 'envelope'],
+        ],
     ];
     if (app(\App\Services\Modulos::class)->visible('pronostico')) {
-        $secciones[] = ['estacionalidad', 'Estacionalidad', 'chart-bar'];
+        $grupos['Operación'][] = ['estacionalidad', 'Estacionalidad', 'chart-bar'];
     }
-    if (auth()->user()->can('administrar-ajustes')) {
-        $secciones[] = [null, 'Módulos', 'squares-2x2'];
-        $secciones[] = ['bases-de-datos', 'Base de datos', 'circle-stack'];
-        $secciones[] = ['seguridad', 'Seguridad', 'shield-check'];
-        $secciones[] = ['credenciales', 'Claves API y permisos', 'key'];
-        $secciones[] = ['correo', 'Correo saliente', 'envelope'];
-    }
-    $paginas = ['' => 'admin.configuracion.modulos.index', 'credenciales' => 'admin.configuracion.credenciales.index', 'correo' => 'admin.configuracion.correo.index'];
+    $paginas = [
+        'modulos' => 'admin.configuracion.modulos.index',
+        'credenciales' => 'admin.configuracion.credenciales.index',
+        'correo' => 'admin.configuracion.correo.index',
+    ];
+    $grupoActual = collect($grupos)->flatten(1)->first(fn ($seccion) => isset($paginas[$seccion[0]]) && request()->routeIs($paginas[$seccion[0]]));
 @endphp
 
-<nav class="ajustes-navegacion mb-5" aria-label="Secciones de ajustes">
-    @foreach ($secciones as [$seccion, $titulo, $icono])
-        @php($ruta = $paginas[$seccion ?? ''] ?? null)
-        <a class="ajustes-boton ajustes-boton--navegacion"
-            href="{{ $ruta ? route($ruta) : ($paginaGeneral ? '' : route('admin.configuracion.index')).'#'.$seccion }}"
-            @if (in_array($seccion, ['credenciales', 'correo'], true)) data-confirmacion-sensible @endif
-            @if ($paginaGeneral && !$ruta) data-ajustes-seccion="{{ $seccion }}" @endif
-            @if ($paginaGeneral && $seccion === 'identidad') aria-current="location"
-            @elseif ($ruta && request()->routeIs($ruta)) aria-current="page" @endif>
-            @svg('heroicon-o-'.$icono, 'ajustes-icono', ['aria-hidden' => 'true'])
-            <span>{{ $titulo }}</span>
-        </a>
-    @endforeach
-</nav>
-
-@if ($paginaGeneral)
-    @push('js')
-        <script>
-            (() => {
-                const enlaces = [...document.querySelectorAll('[data-ajustes-seccion]')];
-                const identificarSeccion = () => {
-                    const activo = enlaces.find(enlace => enlace.hash === location.hash) ?? enlaces[0];
-                    for (const enlace of enlaces) {
-                        if (enlace === activo) {
-                            enlace.setAttribute('aria-current', 'location');
-                        } else {
-                            enlace.removeAttribute('aria-current');
-                        }
-                    }
-                };
-                identificarSeccion();
-                window.addEventListener('hashchange', identificarSeccion);
-            })();
-        </script>
-    @endpush
-@endif
+<div class="min-w-0">
+    <details class="rounded-xl border border-slate-200 bg-white lg:hidden" data-ajustes-menu>
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-slate-900">
+            <span>Secciones<span class="font-normal text-slate-600" data-ajustes-actual> · {{ $grupoActual[1] ?? 'Identidad' }}</span></span>
+            <x-heroicon-o-chevron-down class="h-4 w-4" aria-hidden="true" />
+        </summary>
+        <div class="border-t border-slate-100 p-2">
+            @include('components.ajustes-enlaces')
+        </div>
+    </details>
+    <div class="hidden rounded-xl border border-slate-200 bg-white p-2 lg:block">
+        @include('components.ajustes-enlaces')
+    </div>
+</div>
