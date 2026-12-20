@@ -14,6 +14,7 @@ use App\Services\DemandaPredictorService;
 use App\Services\Kardex;
 use App\Services\Modulos;
 use App\Services\ReposicionInventario;
+use App\Services\ResumenInicio;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -21,7 +22,7 @@ class DashboardController extends Controller
 {
     // Vista principal del dashboard
     public function index(DemandaPredictorService $predictor, Kardex $kardex, Modulos $modulos,
-        ReposicionInventario $reposicion)
+        ReposicionInventario $reposicion, ResumenInicio $resumen)
     {
         $user = Auth::user();
         $mostrarCompras = $modulos->visible('compras') && $user->can('consultar-compras');
@@ -75,7 +76,8 @@ class DashboardController extends Controller
 
         $sucursalActual = $sucursalId ? Almacenes::find($sucursalId) : null;
         $puedeConsultarReposicion = $reposicion->disponible() && $user->can('consultar-reposicion');
-        $sugerencias = $puedeConsultarReposicion ? $reposicion->calcular($sucursalId) : collect();
+        $puedeTrasladar = $modulos->visible('transferencias') && $user->can('mover-inventario') && $user->limiteAlmacen() === null;
+        $sugerencias = $puedeConsultarReposicion ? $reposicion->calcular($sucursalId, $puedeTrasladar) : collect();
         $operativas = $sucursalActual ? $sugerencias->keyBy('id') : collect();
         $productosEnRiesgo = $sugerencias->where('riesgo', true)->pluck('id')->flip();
         $ai_projections = array_map(function (array $serie) use ($operativas, $productosEnRiesgo) {
@@ -92,9 +94,10 @@ class DashboardController extends Controller
                 fn (array $a, array $b) => $b['en_riesgo'] <=> $a['en_riesgo'],
                 fn (array $a, array $b) => array_sum(array_slice($b['historico'], -3)) <=> array_sum(array_slice($a['historico'], -3)),
             ])->take(3)->pluck('id')->values()->all();
+        $resumenInicio = $resumen->obtener($user, $sucursalId, $sugerencias, $puedeConsultarReposicion);
         $totalRiesgos = $sugerencias->where('riesgo', true)->count();
         return view('admin.dashboard', compact('stats', 'recent_purchases', 'ai_projections', 'sucursalActual',
             'alertas', 'rotacion', 'modulos', 'mostrarCompras', 'mostrarVentas', 'mostrarPronostico',
-            'puedeConsultarReposicion', 'totalRiesgos', 'productosIniciales'));
+            'resumenInicio', 'productosIniciales', 'puedeConsultarReposicion', 'totalRiesgos'));
     }
 }

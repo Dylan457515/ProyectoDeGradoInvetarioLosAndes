@@ -27,6 +27,7 @@ class PlazosCompra
         $lineas = $this->pendientes($almacen, $orden)->join('productos', 'productos.id', '=', 'linea.producto_id')
             ->orderBy('productos.nombre')->get([
                 'orden.id as orden_id', 'orden.almacen_id', 'orden.proveedor_id', 'orden.fecha', 'orden.fecha_entrega_prevista',
+                'orden.serie', 'orden.correlativo',
                 'linea.producto_id', 'linea.cantidad', 'linea.recibida', 'productos.nombre', 'productos.sku',
             ]);
         $plazos = $lineas->contains(fn ($fila) => $fila->fecha_entrega_prevista === null)
@@ -36,7 +37,9 @@ class PlazosCompra
         return $lineas->map(function ($fila) use ($plazos, $respaldo, $hoy) {
             $fecha = $this->fechaDeLinea($fila, $plazos->get($fila->almacen_id.':'.$fila->producto_id, collect()), $respaldo);
             return [
-                'orden_id' => (int) $fila->orden_id, 'nombre' => $fila->nombre, 'sku' => $fila->sku,
+                'orden_id' => (int) $fila->orden_id, 'almacen_id' => (int) $fila->almacen_id,
+                'referencia' => $fila->serie.'-'.$fila->correlativo,
+                'nombre' => $fila->nombre, 'sku' => $fila->sku,
                 'pendientes' => (int) $fila->cantidad - (int) $fila->recibida,
                 'fecha' => $fecha, 'estimada' => $fila->fecha_entrega_prevista === null, 'atrasada' => $fecha->lt($hoy),
             ];

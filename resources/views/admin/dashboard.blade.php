@@ -30,18 +30,7 @@ tittle="Inicio | Control Inventarios"
         @endif
     </div>
 
-    @if ($puedeConsultarReposicion)
-        <section class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-white p-4">
-            <div>
-                <h2 class="font-semibold text-slate-900">Reposición por almacén</h2>
-                <p class="text-sm text-slate-600">{{ $totalRiesgos }} alertas de posible agotamiento antes de la reposición.</p>
-            </div>
-            <a class="ajustes-boton ajustes-boton--primario" href="{{ route('admin.reposicion.index') }}">Revisar sugerencias</a>
-        </section>
-    @endif
-
-    <!-- Stats Grid -->
-    <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-8">
+    <section aria-label="Resumen comercial" class="mb-8 grid grid-cols-1 gap-4 md:grid-cols-3 lg:grid-cols-5">
         @if ($modulos->visible('productos'))
         <x-wire-card class="bg-blue-50 border-blue-200">
             <div class="flex items-center justify-between">
@@ -111,7 +100,19 @@ tittle="Inicio | Control Inventarios"
             </div>
         </x-wire-card>
         @endif
-    </div>
+    </section>
+
+    @include('admin.dashboard-operacion')
+
+    @if ($puedeConsultarReposicion)
+        <section class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-white p-4">
+            <div>
+                <h2 class="font-semibold text-slate-900">Reposición por almacén</h2>
+                <p class="text-sm text-slate-600">{{ $totalRiesgos }} alertas de posible agotamiento antes de la reposición.</p>
+            </div>
+            <a class="ajustes-boton ajustes-boton--primario" href="{{ route('admin.reposicion.index') }}">Revisar sugerencias</a>
+        </section>
+    @endif
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
         <!-- AI Projection Chart -->
