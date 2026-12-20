@@ -5,35 +5,30 @@
             'name' => 'Inicio',
             'icon' => 'fa-solid fa-gauge',
             'ruta' => 'admin.dashboard',
-            'grupo' => 'inicio',
             'active' => request()->routeIs('admin.dashboard'),
         ],
         [
             'name' => 'Categorías',
             'icon' => 'fa-solid fa-list',
             'ruta' => 'admin.categorias.index',
-            'grupo' => 'catalogos',
             'active' => request()->routeIs('admin.categorias.*'),
         ],
         [
             'name' => 'Productos',
             'icon' => 'fa-solid fa-box',
             'ruta' => 'admin.productos.index',
-            'grupo' => 'catalogos',
             'active' => request()->routeIs('admin.productos.*'),
         ],
         [
             'name' => 'Stock Actual',
             'icon' => 'fa-solid fa-boxes-stacked',
             'ruta' => 'admin.inventarios.index',
-            'grupo' => 'inventario',
             'active' => request()->routeIs('admin.inventarios.index'),
         ],
         [
             'name' => 'Conteo físico',
             'icon' => 'fa-solid fa-clipboard-list',
             'ruta' => 'admin.conteos.index',
-            'grupo' => 'inventario',
             'active' => request()->routeIs('admin.conteos.*'),
             'visible' => auth()->user()->can('mover-inventario'),
         ],
@@ -41,14 +36,12 @@
             'name' => 'Kárdex',
             'icon' => 'fa-solid fa-book',
             'ruta' => 'admin.inventarios.kardex',
-            'grupo' => 'inventario',
             'active' => request()->routeIs('admin.inventarios.kardex'),
         ],
         [
             'name' => 'Reposición',
             'icon' => 'fa-solid fa-boxes-stacked',
             'ruta' => 'admin.reposicion.index',
-            'grupo' => 'compras',
             'active' => request()->routeIs('admin.reposicion.*'),
             'visible' => $modulosMenu->visible('inventario') && auth()->user()->can('consultar-reposicion'),
         ],
@@ -56,14 +49,12 @@
             'name' => 'Almacenes',
             'icon' => 'fa-solid fa-warehouse',
             'ruta' => 'admin.almacenes.index',
-            'grupo' => 'inventario',
             'active' => request()->routeIs('admin.almacenes.*'),
         ],
         [
             'name' => 'Espacio y rotación',
             'icon' => 'fa-solid fa-layer-group',
             'ruta' => 'admin.espacio.index',
-            'grupo' => 'inventario',
             'active' => request()->routeIs('admin.espacio.*'),
             'visible' => auth()->user()->can('mover-inventario'),
         ],
@@ -71,14 +62,12 @@
             'name' => 'Tipos de documento',
             'icon' => 'fa-solid fa-id-card',
             'ruta' => 'admin.identidades.index',
-            'grupo' => 'catalogos',
             'active' => request()->routeIs('admin.identidades.*'),
         ],
         [
             'name' => 'Proveedores',
             'icon' => 'fa-solid fa-truck-field',
             'ruta' => 'admin.proveedores.index',
-            'grupo' => 'compras',
             'active' => request()->routeIs('admin.proveedores.*'),
             'visible' => auth()->user()->can('consultar-compras'),
         ],
@@ -86,7 +75,6 @@
             'name' => 'Clientes',
             'icon' => 'fa-solid fa-users',
             'ruta' => 'admin.clientes.index',
-            'grupo' => 'ventas',
             'active' => request()->routeIs('admin.clientes.*'),
             'visible' => auth()->user()->can('consultar-ventas'),
         ],
@@ -94,7 +82,6 @@
             'name' => 'Compras',
             'icon' => 'fa-solid fa-cart-shopping',
             'ruta' => 'admin.compras.index',
-            'grupo' => 'compras',
             'active' => request()->routeIs('admin.compras.*') ||
                 (request()->routeIs('admin.reversiones.*') && request()->route('tipo') === 'compras'),
             'visible' => auth()->user()->can('consultar-compras'),
@@ -103,7 +90,6 @@
             'name' => 'Órdenes de compra',
             'icon' => 'fa-solid fa-file-invoice',
             'ruta' => 'admin.ordenes.index',
-            'grupo' => 'compras',
             'active' => request()->routeIs('admin.ordenes.*'),
             'visible' => auth()->user()->can('registrar-compras'),
         ],
@@ -111,7 +97,6 @@
             'name' => 'Ventas',
             'icon' => 'fa-solid fa-cash-register',
             'ruta' => 'admin.ventas.index',
-            'grupo' => 'ventas',
             'active' => request()->routeIs('admin.ventas.*') ||
                 (request()->routeIs('admin.reversiones.*') && request()->route('tipo') === 'ventas'),
             'visible' => auth()->user()->can('consultar-ventas'),
@@ -120,7 +105,6 @@
             'name' => 'Transferencias',
             'icon' => 'fa-solid fa-truck-ramp-box',
             'ruta' => 'admin.transferencias.index',
-            'grupo' => 'inventario',
             'active' => request()->routeIs('admin.transferencias.*'),
             'visible' => auth()->user()->can('consultar-transferencias'),
         ],
@@ -128,7 +112,6 @@
             'name' => 'Arqueo y Caja',
             'icon' => 'fa-solid fa-vault',
             'ruta' => 'admin.caja.index',
-            'grupo' => 'ventas',
             'active' => request()->routeIs('admin.caja.*'),
             'visible' => auth()->user()->can('operar-caja'),
         ],
@@ -136,7 +119,6 @@
             'name' => 'Resumen semanal',
             'icon' => 'fa-solid fa-chart-column',
             'ruta' => 'admin.reportes.semanal',
-            'grupo' => 'seguimiento',
             'active' => request()->routeIs('admin.reportes.semanal', 'admin.reportes.semanal.*'),
             'visible' => auth()->user()->can('gestionar-catalogos'),
         ],
@@ -145,14 +127,12 @@
             'visible' => auth()->user()->can('consultar-auditoria'),
             'icon' => 'fa-solid fa-clipboard-check',
             'ruta' => 'admin.auditoria.index',
-            'grupo' => 'seguimiento',
             'active' => request()->routeIs('admin.auditoria.*'),
         ],
         [
             'name' => 'Usuarios',
             'icon' => 'fa-solid fa-user-gear',
             'ruta' => 'admin.usuarios.index',
-            'grupo' => 'administracion',
             'active' => request()->routeIs('admin.usuarios.*'),
             'visible' => auth()->user()->can('administrar-usuarios'),
         ],
@@ -160,24 +140,16 @@
             'name' => 'Ajustes',
             'icon' => 'fa-solid fa-sliders',
             'ruta' => 'admin.configuracion.index',
-            'grupo' => 'administracion',
             'active' => request()->routeIs('admin.configuracion.*'),
             'visible' => auth()->user()->can('administrar-ajustes'),
         ],
     ];
-    $grupos = [
-        'catalogos' => ['Catálogos', 'fa-solid fa-list'],
-        'inventario' => ['Inventario y almacenes', 'fa-solid fa-warehouse'],
-        'compras' => ['Compras y reposición', 'fa-solid fa-cart-shopping'],
-        'ventas' => ['Ventas y caja', 'fa-solid fa-cash-register'],
-        'seguimiento' => ['Seguimiento', 'fa-solid fa-chart-column'],
-        'administracion' => ['Administración', 'fa-solid fa-user-gear'],
-    ];
+    $grupos = \App\Services\NavegacionModulos::GRUPOS;
     $gruposVisibles = collect($enlaces)->filter(function ($item) use ($modulosMenu) {
         $modulo = $modulosMenu->paraRuta($item['ruta']);
 
         return ($item['visible'] ?? true) && (!$modulo || $modulosMenu->visible($modulo));
-    })->groupBy('grupo');
+    })->groupBy(fn ($item) => \App\Services\NavegacionModulos::grupoPara($item['ruta']) ?? 'inicio');
 @endphp
 
 <div data-fondo-menu-panel hidden class="fixed inset-0 z-30 bg-black/40 sm:hidden" aria-hidden="true"></div>

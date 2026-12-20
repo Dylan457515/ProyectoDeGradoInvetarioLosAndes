@@ -65,4 +65,28 @@ class MenuModulosTest extends TestCase
         $this->getJson(route('admin.espacio.index'))->assertForbidden();
         $this->getJson(route('admin.configuracion.index'))->assertForbidden();
     }
+
+    public static function rutasAgrupadas(): array
+    {
+        return [
+            ['admin.productos.index', ['Catálogos', 'Productos']],
+            ['admin.productos.create', ['Catálogos', 'Productos', 'Nuevo']],
+            ['admin.espacio.index', ['Inventario y almacenes', 'Almacenes', 'Espacio y rotación']],
+            ['admin.configuracion.modulos.index', ['Administración', 'Ajustes', 'Módulos']],
+        ];
+    }
+
+    #[DataProvider('rutasAgrupadas')]
+    public function test_la_ruta_de_navegacion_muestra_el_grupo_y_las_paginas_intermedias(string $ruta, array $paginas): void
+    {
+        $this->actingAs(User::factory()->create(['rol' => User::ROLE_SUPER_ADMIN]));
+        $respuesta = $this->get(route($ruta))->assertOk();
+
+        $this->assertSame(1, preg_match('~<nav [^>]*aria-label="Ruta de navegación"[^>]*>(.*?)</nav>~s', $respuesta->getContent(), $nav));
+        preg_match_all('~<(?:a|span)(?![^>]*aria-hidden)[^>]*>\s*([^<>]+?)\s*</(?:a|span)>~s', $nav[1], $etiquetas);
+
+        $this->assertSame(['Inicio', ...$paginas], $etiquetas[1]);
+        $this->assertStringContainsString('href="'.route('admin.dashboard').'"', $nav[1]);
+        $this->assertStringContainsString('aria-current="page">'.end($paginas).'</span>', $nav[1]);
+    }
 }

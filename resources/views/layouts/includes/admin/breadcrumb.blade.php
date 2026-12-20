@@ -1,7 +1,9 @@
-@if (count($breadcrumbs))
+@php($rutaNavegacion = \App\Services\NavegacionModulos::agruparRuta($breadcrumbs, request()->route()?->getName(), request()->route('tipo')))
+
+@if (count($rutaNavegacion))
     <nav class="min-w-0 flex-1" aria-label="Ruta de navegación">
         <ol class="flex flex-wrap items-center">
-            @foreach ($breadcrumbs as $item)
+            @foreach ($rutaNavegacion as $item)
                 <li class="text-sm leading-normal text-slate-700 flex items-center">
                     @if ($loop->last)
                         <span class="font-semibold text-slate-900" aria-current="page">{{ $item['name'] }}</span>
