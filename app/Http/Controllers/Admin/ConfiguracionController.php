@@ -24,6 +24,9 @@ class ConfiguracionController extends Controller
         return view('admin.configuracion.index', [
             'campos' => Ajustes::CAMPOS + Ajustes::SEGURIDAD,
             'ajustes' => $marca->datos(),
+            'logoActivo' => $marca->archivo() !== null,
+            'logoGuardado' => $marca->guardado() !== null,
+            'logoAnterior' => $marca->anterior() !== null,
             'factores' => FactoresEstacionales::orderBy('nombre_evento')->get(),
         ]);
     }
@@ -98,9 +101,12 @@ class ConfiguracionController extends Controller
             'logo' => 'nullable|file|image|mimes:png,jpg,jpeg,webp|max:2048|dimensions:max_width=2048,max_height=2048',
         ]);
         return Cache::lock('configuracion-global', 20)->block(5, function () use ($request, $ajustes, $marca, $datos) {
-            $anterior = $marca->archivo();
-            $ruta = null;
+            $ruta = $guardado = $anterior = null;
+            $encuadre = [];
             if ($request->hasFile('logo')) {
+                $guardado = $marca->guardado();
+                $anterior = $marca->anterior();
+                $encuadre = array_intersect_key($ajustes->valores(), array_flip(Marca::ENCUADRE));
                 $imagen = @imagecreatefromstring($request->file('logo')->get());
                 if (! $imagen) {
                     throw ValidationException::withMessages(['logo' => 'La imagen no pudo abrirse.']);
@@ -115,11 +121,14 @@ class ConfiguracionController extends Controller
                 }
             }
             try {
-                DB::transaction(function () use ($ajustes, $datos, $ruta) {
+                DB::transaction(function () use ($ajustes, $datos, $ruta, $guardado, $encuadre) {
                     $ajustes->guardar($datos);
                     if ($ruta) {
-                        ConfiguracionesSistema::updateOrCreate(['clave' => 'marca.archivo', 'almacen_id' => null],
-                            ['valor' => $ruta, 'tipo_dato' => 'texto', 'grupo' => 'sistema']);
+                        if ($guardado) {
+                            $this->guardarLogoAnterior($guardado, $encuadre);
+                        }
+                        $this->guardarMarca('marca.archivo', $ruta, 'texto');
+                        $this->guardarMarca('marca.predeterminado', '0', 'booleano');
                     }
                 });
             } catch (\Throwable $error) {
@@ -128,14 +137,54 @@ class ConfiguracionController extends Controller
                 }
                 throw $error;
             }
-            if ($ruta && $anterior) {
-                Storage::disk('local')->delete($anterior);
+            if ($ruta && $guardado && $anterior && $anterior['archivo'] !== $guardado) {
+                Storage::disk('local')->delete($anterior['archivo']);
             }
             $seccion = $datos['_seccion'] ?? 'identidad';
             $destino = route('admin.configuracion.index').($seccion === 'identidad' ? '' : '#'.$seccion);
 
             return redirect($destino)->with('status', 'Ajustes guardados.');
         });
+    }
+
+    public function seleccionarLogo(Request $request, Ajustes $ajustes, Marca $marca)
+    {
+        $datos = $request->validate(['logo_elegido' => 'required|in:predeterminado,guardado,anterior']);
+        $eleccion = $datos['logo_elegido'];
+
+        Cache::lock('configuracion-global', 20)->block(5, fn () => DB::transaction(function () use ($ajustes, $marca, $eleccion) {
+            $guardado = $marca->guardado();
+            $anterior = $marca->anterior();
+            if (($eleccion === 'guardado' && !$guardado) || ($eleccion === 'anterior' && (!$anterior || !$guardado))) {
+                throw ValidationException::withMessages(['logo_elegido' => 'El logo seleccionado ya no está disponible.']);
+            }
+
+            if ($eleccion === 'anterior') {
+                $this->guardarLogoAnterior($guardado, array_intersect_key($ajustes->valores(), array_flip(Marca::ENCUADRE)));
+                $this->guardarMarca('marca.archivo', $anterior['archivo'], 'texto');
+                $ajustes->guardar($anterior['encuadre'], array_intersect_key(Ajustes::CAMPOS, array_flip(Marca::ENCUADRE)));
+            }
+
+            $this->guardarMarca('marca.predeterminado', $eleccion === 'predeterminado' ? '1' : '0', 'booleano');
+        }));
+
+        return redirect(route('admin.configuracion.index').'#marca')->with('status', match ($eleccion) {
+            'predeterminado' => 'Logo predeterminado activado. Tu logo personalizado sigue guardado.',
+            'guardado' => 'Logo personalizado activado.',
+            'anterior' => 'Logo anterior recuperado.',
+        });
+    }
+
+    private function guardarLogoAnterior(string $archivo, array $encuadre): void
+    {
+        $this->guardarMarca('marca.anterior', json_encode(compact('archivo', 'encuadre'), JSON_THROW_ON_ERROR), 'json');
+    }
+
+    private function guardarMarca(string $clave, string $valor, string $tipo): void
+    {
+        ConfiguracionesSistema::updateOrCreate(['clave' => $clave, 'almacen_id' => null], [
+            'valor' => $valor, 'tipo_dato' => $tipo, 'grupo' => 'sistema',
+        ]);
     }
 
     public function factor(Request $request, FactoresEstacionales $factor)
@@ -163,8 +212,7 @@ class ConfiguracionController extends Controller
 
     public function favicon(Request $request, Marca $marca)
     {
-        $archivo = $marca->archivo();
-        $imagen = $archivo && $marca->datos()['mostrar_logo'] && Storage::disk('local')->exists($archivo)
+        $imagen = $marca->archivo() && $marca->datos()['mostrar_logo']
             ? $marca->imagen() : null;
         $contenido = $imagen ?? '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"/>';
 

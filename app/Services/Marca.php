@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Storage;
 
 class Marca
 {
+    public const ENCUADRE = ['encuadre', 'zoom', 'horizontal', 'vertical'];
+
     private ?array $ajustes = null;
 
     public function datos(): array
@@ -14,10 +16,27 @@ class Marca
         return $this->ajustes ??= app(Ajustes::class)->valores();
     }
 
+    public function guardado(): ?string
+    {
+        return $this->archivoDisponible(ConfiguracionesSistema::obtener('marca.archivo'));
+    }
+
     public function archivo(): ?string
     {
-        $ruta = ConfiguracionesSistema::obtener('marca.archivo');
-        return is_string($ruta) && preg_match('~^marca/[a-f0-9-]+\.png$~', $ruta) ? $ruta : null;
+        return ConfiguracionesSistema::obtener('marca.predeterminado', false) ? null : $this->guardado();
+    }
+
+    public function anterior(): ?array
+    {
+        $anterior = ConfiguracionesSistema::obtener('marca.anterior');
+
+        return $this->archivoDisponible($anterior['archivo'] ?? null) ? $anterior : null;
+    }
+
+    private function archivoDisponible(mixed $ruta): ?string
+    {
+        return is_string($ruta) && preg_match('~^marca/[a-f0-9-]+\.png$~', $ruta)
+            && Storage::disk('local')->exists($ruta) ? $ruta : null;
     }
 
     public function visible(string $lugar): bool
@@ -34,7 +53,12 @@ class Marca
 
     public function imagen(): ?string
     {
-        if (! ($original = imagecreatefromstring($this->original()))) {
+        $contenido = $this->original();
+        if (!$this->archivo()) {
+            return $contenido;
+        }
+
+        if (! ($original = imagecreatefromstring($contenido))) {
             return null;
         }
         $ajustes = $this->datos();

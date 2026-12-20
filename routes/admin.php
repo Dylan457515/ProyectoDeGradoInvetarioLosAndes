@@ -145,6 +145,7 @@ Route::middleware('can:administrar-ajustes')->group(function () {
     Route::put('configuracion', [ConfiguracionController::class, 'update'])->name('configuracion.update');
     Route::put('configuracion/apariencia', [ConfiguracionController::class, 'apariencia'])->name('configuracion.apariencia');
     Route::get('configuracion/logo-original', [ConfiguracionController::class, 'original'])->name('configuracion.logo-original');
+    Route::put('configuracion/logo', [ConfiguracionController::class, 'seleccionarLogo'])->name('configuracion.logo.seleccionar');
     Route::put('configuracion/factor/{factor}', [ConfiguracionController::class, 'factor'])->name('configuracion.factor');
     Route::controller(CorreoSalienteController::class)->prefix('configuracion/correo')->name('configuracion.correo.')
         ->middleware(ConfirmarAccionSensible::class.':admin.configuracion.correo.index')->group(function () {

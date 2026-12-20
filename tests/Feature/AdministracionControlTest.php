@@ -138,12 +138,56 @@ class AdministracionControlTest extends TestCase
         $this->get(route('marca.favicon'))->assertOk()->assertHeader('Content-Type', 'image/png');
     }
 
+    public function test_se_puede_volver_al_logo_predeterminado_y_recuperar_los_dos_ultimos_logos(): void
+    {
+        Storage::fake('local');
+        $ruta = route('admin.configuracion.logo.seleccionar');
+        $destino = route('admin.configuracion.index').'#marca';
+        $this->actingAs(User::factory()->create(['rol' => User::ROLE_GERENTE]))
+            ->putJson($ruta, ['logo_elegido' => 'predeterminado'])->assertForbidden();
+
+        $this->actingAs(User::factory()->create(['rol' => User::ROLE_SUPER_ADMIN]));
+        $perfil = app(Ajustes::class)->valores();
+        $this->post(route('admin.configuracion.update'), [
+            ...$perfil, '_method' => 'PUT', '_seccion' => 'marca', 'zoom' => 140,
+            'logo' => UploadedFile::fake()->image('primero.png', 480, 240),
+        ])->assertSessionHasNoErrors()->assertRedirect($destino);
+        $primero = app(Marca::class)->archivo();
+
+        $this->post(route('admin.configuracion.update'), [
+            ...$perfil, '_method' => 'PUT', '_seccion' => 'marca', 'zoom' => 170,
+            'logo' => UploadedFile::fake()->image('segundo.png', 250, 400),
+        ])->assertSessionHasNoErrors()->assertRedirect($destino);
+        $segundo = app(Marca::class)->archivo();
+        $this->assertNotSame($primero, $segundo);
+        Storage::disk('local')->assertExists([$primero, $segundo]);
+
+        $this->put($ruta, ['logo_elegido' => 'predeterminado'])->assertRedirect($destino);
+        $this->assertNull(app(Marca::class)->archivo());
+        $this->assertSame(file_get_contents(resource_path('marca/control.png')), $this->get(route('marca.logo'))->getContent());
+        $this->get(route('admin.configuracion.index'))->assertOk()->assertSee('Recuperar logo personalizado');
+
+        $this->put($ruta, ['logo_elegido' => 'guardado'])->assertRedirect($destino);
+        $this->assertSame($segundo, app(Marca::class)->archivo());
+        $this->assertEquals(170, app(Ajustes::class)->valores()['zoom']);
+
+        $this->put($ruta, ['logo_elegido' => 'anterior'])->assertRedirect($destino);
+        $this->assertSame($primero, app(Marca::class)->archivo());
+        $this->assertEquals(140, app(Ajustes::class)->valores()['zoom']);
+        $this->put($ruta, ['logo_elegido' => 'anterior'])->assertRedirect($destino);
+        $this->assertSame($segundo, app(Marca::class)->archivo());
+        $this->assertEquals(170, app(Ajustes::class)->valores()['zoom']);
+    }
+
     public function test_ajustes_muestra_secciones_agrupadas_y_vuelve_a_la_seccion_guardada(): void
     {
         $this->actingAs(User::factory()->create(['rol' => User::ROLE_SUPER_ADMIN]));
         $this->get(route('admin.configuracion.index'))->assertOk()
             ->assertSee('aria-label="Navegación de ajustes"', false)
             ->assertSee('data-ajustes-panel="operacion"', false)
+            ->assertSee('Vista previa de impresión')
+            ->assertSee('Hoja de reporte')
+            ->assertSee('Comprobante de venta')
             ->assertSeeInOrder(['>General</p>', '>Operación</p>', '>Administración</p>', '>Integraciones</p>'], false);
 
         $perfil = app(Ajustes::class)->valores();

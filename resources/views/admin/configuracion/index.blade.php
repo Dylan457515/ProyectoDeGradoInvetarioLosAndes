@@ -9,7 +9,7 @@
         <section id="identidad" data-ajustes-panel="identidad" class="scroll-mt-24 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
             <h2 class="mb-4 text-lg font-semibold">Identidad y contacto</h2>
             <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                @foreach (['nombre','empresa','lema','nit','direccion','telefono','pie'] as $campo)
+                @foreach (['nombre','empresa','lema','nit','direccion','telefono'] as $campo)
                     <label class="text-sm font-medium text-slate-800">{{ $campos[$campo][3] }}
                         <input name="{{ $campo }}" value="{{ old($campo, $ajustes[$campo]) }}" @required(in_array($campo, ['nombre','empresa']))
                             class="mt-1 block w-full rounded-lg border-slate-300">
@@ -26,7 +26,7 @@
                 <div>
                     <canvas id="vista-logo" width="360" height="360" aria-label="Vista previa del logo"
                         class="aspect-square w-full max-w-52 cursor-grab touch-none rounded-xl border border-slate-300 bg-slate-100 active:cursor-grabbing"
-                        data-original="{{ route('admin.configuracion.logo-original', absolute: false) }}"></canvas>
+                        data-personalizado="{{ (int) $logoActivo }}" data-original="{{ route('admin.configuracion.logo-original', absolute: false) }}"></canvas>
                     <p class="mt-2 text-sm text-slate-600" id="estado-vista-logo" aria-live="polite">Sube una imagen para editar su encuadre.</p>
                 </div>
                 <div class="space-y-4">
@@ -35,6 +35,22 @@
                             class="mt-2 block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-4 file:py-2 file:text-blue-800">
                         <span class="block mt-1 text-slate-600">PNG, JPEG o WebP. Hasta 2 MB y 2048 × 2048 px.</span>
                     </label>
+                    <div class="flex flex-wrap items-center gap-2">
+                        @if ($logoActivo)
+                            <button type="submit" form="seleccionar-logo" name="logo_elegido" value="predeterminado" class="ajustes-boton">
+                                Usar logo predeterminado
+                            </button>
+                        @elseif ($logoGuardado)
+                            <button type="submit" form="seleccionar-logo" name="logo_elegido" value="guardado" class="ajustes-boton">
+                                Recuperar logo personalizado
+                            </button>
+                        @endif
+                        @if ($logoAnterior && $logoGuardado)
+                            <button type="submit" form="seleccionar-logo" name="logo_elegido" value="anterior" class="ajustes-boton">
+                                Recuperar logo anterior
+                            </button>
+                        @endif
+                    </div>
                     <div class="flex flex-wrap gap-4">
                         @foreach (['mostrar_logo','logo_login','logo_panel','logo_reportes'] as $campo)
                             <label class="flex items-center gap-2 text-sm">
@@ -44,25 +60,27 @@
                             </label>
                         @endforeach
                     </div>
-                    <div class="grid gap-4 sm:grid-cols-2">
-                        <label class="text-sm font-medium">Encuadre
-                            <select id="encuadre" name="encuadre" class="mt-1 block w-full rounded-lg border-slate-300">
-                                <option value="contener" @selected(old('encuadre', $ajustes['encuadre']) === 'contener')>Mostrar imagen completa</option>
-                                <option value="rellenar" @selected(old('encuadre', $ajustes['encuadre']) === 'rellenar')>Llenar el encuadre</option>
-                            </select>
-                        </label>
-                        @foreach (['zoom','horizontal','vertical'] as $campo)
-                            <label class="text-sm font-medium">{{ $campos[$campo][3] }}
-                                <output for="{{ $campo }}" id="valor-{{ $campo }}" class="float-right text-slate-600"></output>
-                                <input id="{{ $campo }}" name="{{ $campo }}" type="range" min="{{ $campo === 'zoom' ? 100 : 0 }}"
-                                    max="{{ $campo === 'zoom' ? 250 : 100 }}" value="{{ old($campo, $ajustes[$campo]) }}"
-                                    class="mt-2 block w-full accent-blue-700">
+                    <div id="encuadre-logo" class="space-y-4" @if (!$logoActivo) hidden @endif>
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            <label class="text-sm font-medium">Encuadre
+                                <select id="encuadre" name="encuadre" class="mt-1 block w-full rounded-lg border-slate-300">
+                                    <option value="contener" @selected(old('encuadre', $ajustes['encuadre']) === 'contener')>Mostrar imagen completa</option>
+                                    <option value="rellenar" @selected(old('encuadre', $ajustes['encuadre']) === 'rellenar')>Llenar el encuadre</option>
+                                </select>
                             </label>
-                        @endforeach
+                            @foreach (['zoom','horizontal','vertical'] as $campo)
+                                <label class="text-sm font-medium">{{ $campos[$campo][3] }}
+                                    <output for="{{ $campo }}" id="valor-{{ $campo }}" class="float-right text-slate-600"></output>
+                                    <input id="{{ $campo }}" name="{{ $campo }}" type="range" min="{{ $campo === 'zoom' ? 100 : 0 }}"
+                                        max="{{ $campo === 'zoom' ? 250 : 100 }}" value="{{ old($campo, $ajustes[$campo]) }}"
+                                        class="mt-2 block w-full accent-blue-700">
+                                </label>
+                            @endforeach
+                        </div>
+                        <button id="centrar-logo" type="button" class="ajustes-boton">
+                            <x-heroicon-o-arrow-uturn-left class="ajustes-icono" aria-hidden="true" /> Restablecer encuadre
+                        </button>
                     </div>
-                    <button id="centrar-logo" type="button" class="ajustes-boton">
-                        <x-heroicon-o-arrow-uturn-left class="ajustes-icono" aria-hidden="true" /> Restablecer encuadre
-                    </button>
                 </div>
             </div>
         </section>
@@ -89,13 +107,22 @@
                         @endforeach
                     </select>
                 </label>
+                <label class="text-sm font-medium sm:col-span-2 lg:col-span-3">Pie de comprobante
+                    <input name="pie" value="{{ old('pie', $ajustes['pie']) }}" maxlength="220"
+                        class="mt-1 block w-full rounded-lg border-slate-300">
+                </label>
             </div>
+            @include('admin.configuracion.vista-impresion')
         </section>
         <div class="flex justify-end">
             <button class="ajustes-boton ajustes-boton--primario">
                 <x-heroicon-o-check class="ajustes-icono" aria-hidden="true" /> Guardar ajustes
             </button>
         </div>
+    </form>
+    <form id="seleccionar-logo" method="post" action="{{ route('admin.configuracion.logo.seleccionar') }}">
+        @csrf
+        @method('PUT')
     </form>
     <x-ajustes-apariencia :ajustes="$ajustes" />
     @if (app(\App\Services\Modulos::class)->visible('pronostico'))
@@ -250,8 +277,10 @@
         const ctx = lienzo.getContext('2d');
         const imagen = new Image();
         const campo = id => document.getElementById(id);
+        const logosImpresion = document.querySelectorAll('[data-logo-impresion]');
         let origenTemporal;
         let arrastre;
+        const logoPersonalizado = () => Boolean(origenTemporal) || lienzo.dataset.personalizado === '1';
         function dibujarLogo() {
             const lado = lienzo.width;
             ctx.clearRect(0, 0, lado, lado);
@@ -259,14 +288,22 @@
                 campo('valor-' + id).value = campo(id).value + '%';
             }
             if (!imagen.naturalWidth) return;
-            const modo = campo('encuadre').value;
+            const personalizar = logoPersonalizado();
+            const modo = personalizar ? campo('encuadre').value : 'contener';
             const escala = (modo === 'rellenar' ? Math.max : Math.min)(lado / imagen.naturalWidth, lado / imagen.naturalHeight)
-                * Number(campo('zoom').value) / 100;
+                * (personalizar ? Number(campo('zoom').value) : 100) / 100;
             const ancho = imagen.naturalWidth * escala;
             const alto = imagen.naturalHeight * escala;
-            ctx.drawImage(imagen, (lado - ancho) * campo('horizontal').value / 100,
-                (lado - alto) * campo('vertical').value / 100, ancho, alto);
-            campo('estado-vista-logo').textContent = 'Arrastra la imagen o usa los controles para ajustar su posición.';
+            ctx.drawImage(imagen, (lado - ancho) * (personalizar ? campo('horizontal').value : 50) / 100,
+                (lado - alto) * (personalizar ? campo('vertical').value : 50) / 100, ancho, alto);
+            for (const logo of logosImpresion) {
+                const vista = logo.getContext('2d');
+                vista.clearRect(0, 0, logo.width, logo.height);
+                vista.drawImage(lienzo, 0, 0, logo.width, logo.height);
+            }
+            campo('estado-vista-logo').textContent = personalizar
+                ? 'Arrastra la imagen o usa los controles para ajustar su posición.'
+                : 'Logo predeterminado del sistema.';
         }
         imagen.onload = dibujarLogo;
         imagen.onerror = () => campo('estado-vista-logo').textContent = 'La imagen no se pudo previsualizar.';
@@ -275,6 +312,7 @@
             if (origenTemporal) URL.revokeObjectURL(origenTemporal);
             const archivo = event.target.files[0];
             origenTemporal = archivo ? URL.createObjectURL(archivo) : null;
+            campo('encuadre-logo').hidden = !logoPersonalizado();
             if (origenTemporal || lienzo.dataset.original) imagen.src = origenTemporal || lienzo.dataset.original;
         });
         for (const id of ['encuadre', 'zoom', 'horizontal', 'vertical']) campo(id).addEventListener('input', dibujarLogo);
@@ -285,7 +323,7 @@
             dibujarLogo();
         });
         lienzo.addEventListener('pointerdown', event => {
-            if (!imagen.naturalWidth) return;
+            if (!logoPersonalizado() || !imagen.naturalWidth) return;
             lienzo.setPointerCapture(event.pointerId);
             arrastre = [event.clientX, event.clientY];
         });
