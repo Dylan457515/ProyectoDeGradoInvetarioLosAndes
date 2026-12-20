@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Ventas;
+use App\Services\EspacioAlmacen;
 use App\Services\Marca;
 use App\Services\FiltrosReporte;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
@@ -31,10 +32,10 @@ class VentaController extends Controller
     }
 
     // Detalle de una venta
-    public function show(Ventas $venta)
+    public function show(Ventas $venta, EspacioAlmacen $espacio)
     {
         abort_if(auth()->user()->almacen_id && auth()->user()->almacen_id != $venta->almacen_id, 403);
-        return view('admin.ventas.show', compact('venta'));
+        return view('admin.ventas.show', ['venta' => $venta, 'despachos' => $espacio->despachos($venta)]);
     }
 
     // Comprobante térmico para impresión con código QR

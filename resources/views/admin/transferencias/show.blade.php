@@ -72,4 +72,5 @@
             </div>
         </x-wire-card>
     </div>
+    <x-lotes-despachados :despachos="$despachos" />
 </x-admin-layout>

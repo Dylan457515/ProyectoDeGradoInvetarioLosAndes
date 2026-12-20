@@ -5,7 +5,6 @@ namespace App\Livewire\Admin\Compras;
 use App\Models\Almacenes;
 use App\Models\Compras;
 use App\Models\DetallesProducto;
-use App\Models\Inventarios;
 use App\Models\Productos;
 use App\Models\Proveedores;
 use Carbon\Carbon;
@@ -153,7 +152,7 @@ class CreateCompra extends Component
                     ? round($nuevoTotalBalance / $nuevaCantidadBalance, 4) 
                     : (float)$item['precio'];
 
-                Inventarios::create([
+                $kardex->guardar([
                     'detalle' => "Compra - {$compra->serie}-{$compra->correlativo}",
                     'cantidad_entrada' => $item['cantidad'],
                     'costo_entrada' => $item['precio'],

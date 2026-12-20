@@ -64,6 +64,7 @@
                         <x-input-error for="precio" class="mt-1" />
                     </div>
                 @endif
+                <x-lote-manual :lotes="$lotesManuales" />
                 <div class="md:col-span-4 flex justify-end mt-2">
                     <x-wire-button wire:click="addItem" blue label="Añadir a la venta"
                         x-bind:disabled="!$wire.producto_id || !$wire.almacen_id || Number($wire.cantidad) < 1 || Number($wire.cantidad) > $wire.stock_disponible" />

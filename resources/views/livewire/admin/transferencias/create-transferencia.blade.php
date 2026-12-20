@@ -115,6 +115,7 @@
                     </div>
                 </div>
 
+                <x-lote-manual :lotes="$lotesManuales" />
                 <!-- Tabla de Ítems a Transferir -->
                 <div class="overflow-x-auto border border-gray-100 rounded-lg">
                     <table class="w-full text-left text-xs text-gray-600">

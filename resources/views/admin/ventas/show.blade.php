@@ -107,4 +107,5 @@ tittle="Detalle de Venta | Control"
         </div>
     </div>
 
+    <x-lotes-despachados :despachos="$despachos" />
 </x-admin-layout>

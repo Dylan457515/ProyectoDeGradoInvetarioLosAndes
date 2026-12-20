@@ -52,6 +52,13 @@
             'active' => request()->routeIs('admin.almacenes.*'),
         ],
         [
+            'name' => 'Espacio y rotación',
+            'icon' => 'fa-solid fa-layer-group',
+            'ruta' => 'admin.espacio.index',
+            'active' => request()->routeIs('admin.espacio.*'),
+            'visible' => auth()->user()->can('mover-inventario'),
+        ],
+        [
             'name' => 'Identidades',
             'icon' => 'fa-solid fa-id-card',
             'ruta' => 'admin.identidades.index',

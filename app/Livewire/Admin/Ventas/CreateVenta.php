@@ -10,6 +10,7 @@ use App\Models\Productos;
 use App\Models\Clientes;
 use App\Models\ConfiguracionesSistema;
 use App\Services\Kardex;
+use App\Services\EspacioAlmacen;
 use App\Services\Comprobantes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -34,6 +35,7 @@ class CreateVenta extends Component
 
     // Propiedades de detalle
     public $producto_id;
+    public $lote_id;
     public $cantidad = 1;
     public $precio;
     #[Locked]
@@ -54,25 +56,30 @@ class CreateVenta extends Component
 
     public function updatedAlmacenId()
     {
+        $this->lote_id = null;
         $this->checkStock();
     }
 
     public function updatedProductoId()
     {
         $this->precio = $this->producto_id ? Productos::activos()->whereKey($this->producto_id)->value('precio') : null;
+        $this->lote_id = null;
         $this->checkStock();
     }
 
     public function checkStock()
     {
-        if ($this->producto_id && $this->almacen_id) {
+        if ($this->producto_id && $this->almacen_id && auth()->user()->puedeOperarAlmacen((int) $this->almacen_id)) {
             $lastInventory = Inventarios::where('producto_id', $this->producto_id)
                 ->where('almacen_id', $this->almacen_id)
                 ->orderBy('id', 'desc')
                 ->first();
             
             $reservado = collect($this->items)->where('producto_id', $this->producto_id)->sum('cantidad');
-            $this->stock_disponible = max(0, ($lastInventory?->cantidad_balance ?? 0) - $reservado);
+            $disponible = app(EspacioAlmacen::class)->disponibleParaSalida(
+                (int) $this->almacen_id, (int) $this->producto_id, (int) ($lastInventory?->cantidad_balance ?? 0)
+            );
+            $this->stock_disponible = max(0, $disponible - $reservado);
         } else {
             $this->stock_disponible = 0;
         }
@@ -83,6 +90,7 @@ class CreateVenta extends Component
         Gate::authorize('registrar-ventas');
         $this->validate([
             'almacen_id' => 'required',
+            'lote_id' => 'nullable|integer|min:1',
             'producto_id' => 'required|integer|exists:productos,id,archivado_en,NULL',
             'cantidad' => 'required|integer|min:1|max:1000000',
         ]);
@@ -102,6 +110,7 @@ class CreateVenta extends Component
 
         $this->items[] = [
             'producto_id' => $this->producto_id,
+            'lote_id' => $this->lote_id ? (int) $this->lote_id : null,
             'nombre' => $producto->nombre,
             'cantidad' => $this->cantidad,
             'precio' => $this->precio,
@@ -109,7 +118,7 @@ class CreateVenta extends Component
         ];
 
         $this->calculateTotal();
-        $this->reset(['producto_id', 'cantidad', 'precio', 'stock_disponible']);
+        $this->reset(['producto_id', 'lote_id', 'cantidad', 'precio', 'stock_disponible']);
     }
 
     public function removeItem($index)
@@ -218,7 +227,7 @@ class CreateVenta extends Component
                     ? round($nuevoTotalBalance / $nuevaCantidadBalance, 4) 
                     : $costoUnitarioInventario;
 
-                Inventarios::create([
+                $kardex->guardar([
                     'detalle' => "Venta - {$serie}-{$correlativo}",
                     'cantidad_salida' => $item['cantidad'],
                     'costo_salida' => $costoUnitarioInventario,
@@ -230,7 +239,7 @@ class CreateVenta extends Component
                     'almacen_id' => $this->almacen_id,
                     'inventariable_id' => $ventaId,
                     'inventariable_type' => Ventas::class,
-                ]);
+                ], $item['lote_id'] ?? null);
             }
 
             DB::commit();
@@ -260,6 +269,8 @@ class CreateVenta extends Component
         return view('livewire.admin.ventas.create-venta', [
             'clientes' => Clientes::activos()->get(),
             'almacenes' => Almacenes::activos()->when(auth()->user()->limiteAlmacen(), fn ($query, $id) => $query->whereKey($id))->get(),
+            'lotesManuales' => $this->almacen_id && $this->producto_id && auth()->user()->puedeOperarAlmacen((int) $this->almacen_id)
+                ? app(EspacioAlmacen::class)->opcionesManuales((int) $this->almacen_id, (int) $this->producto_id) : null,
             'productos' => Productos::activos()->get(),
             'serieVenta' => ConfiguracionesSistema::obtener('ventas.serie_predeterminada', 'V001'),
             'puedeModificarPrecio' => Gate::allows('modificar-precio-venta'),

@@ -11,6 +11,13 @@ use Illuminate\Validation\ValidationException;
 
 class Kardex
 {
+    public function guardar(array $datos, ?int $lote = null, array $trasladados = []): array
+    {
+        $movimiento = Inventarios::create($datos);
+
+        return app(EspacioAlmacen::class)->registrar($movimiento, $lote, $trasladados);
+    }
+
     public function bloquearProductos(array $items): void
     {
         $ids = array_unique(array_column($items, 'producto_id'));
@@ -46,7 +53,7 @@ class Kardex
             throw ValidationException::withMessages(['lineas' => "El nuevo saldo del producto #{$producto} supera el máximo admitido."]);
         }
 
-        Inventarios::create([
+        $this->guardar([
             'producto_id' => $producto, 'almacen_id' => $almacen,
             'inventariable_id' => $documento->getKey(), 'inventariable_type' => $documento->getMorphClass(),
             'detalle' => $detalle,

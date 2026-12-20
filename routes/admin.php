@@ -27,6 +27,7 @@ use App\Http\Controllers\Admin\CorreoSalienteController;
 use App\Http\Controllers\Admin\AvisosController;
 use App\Http\Controllers\Admin\UsuarioController;
 use App\Http\Controllers\Admin\UbicacionAlmacenController;
+use App\Http\Controllers\Admin\EspacioAlmacenController;
 use Illuminate\Support\Facades\Route;
 
 // Dashboard
@@ -53,6 +54,15 @@ Route::resource('usuarios', UsuarioController::class)
     ->parameters(['usuarios' => 'usuario']);
 
 // Mantenimientos
+Route::controller(EspacioAlmacenController::class)->prefix('espacio')->name('espacio.')
+    ->middleware('can:mover-inventario')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/{almacen}/zonas', 'zona')->middleware('can:gestionar-catalogos')->name('zonas');
+        Route::post('/{almacen}/reglas', 'regla')->middleware('can:gestionar-catalogos')->name('reglas');
+        Route::post('/{almacen}/ubicar', 'ubicar')->name('ubicar');
+        Route::post('/{almacen}/reservar', 'reservar')->name('reservar');
+        Route::post('/{almacen}/reservas/{reserva}/liberar', 'liberar')->whereNumber('reserva')->name('liberar');
+    });
 Route::controller(UbicacionAlmacenController::class)->prefix('almacenes/ubicacion')
     ->middleware(['can:gestionar-catalogos', 'throttle:12,1'])->group(function () {
         Route::get('buscar', 'buscar')->name('almacenes.ubicacion.buscar');

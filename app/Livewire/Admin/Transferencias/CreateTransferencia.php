@@ -7,6 +7,7 @@ use App\Models\DetallesProducto;
 use App\Models\Inventarios;
 use App\Models\Productos;
 use App\Services\Kardex;
+use App\Services\EspacioAlmacen;
 use App\Services\Comprobantes;
 use Livewire\Attributes\Locked;
 use App\Models\Transferencias;
@@ -30,6 +31,7 @@ class CreateTransferencia extends Component
 
     // Detalle
     public $producto_id;
+    public $lote_id;
     public $cantidad = 1;
     #[Locked]
     public $stock_disponible = 0;
@@ -65,11 +67,13 @@ class CreateTransferencia extends Component
 
     public function updatedAlmacenOrigenId()
     {
+        $this->lote_id = null;
         $this->checkStock();
     }
 
     public function updatedProductoId()
     {
+        $this->lote_id = null;
         $this->checkStock();
     }
 
@@ -83,7 +87,10 @@ class CreateTransferencia extends Component
                 ->orderBy('id', 'desc')
                 ->first();
             $reservado = collect($this->items)->where('producto_id', $this->producto_id)->sum('cantidad');
-            $this->stock_disponible = max(0, (float) ($last?->cantidad_balance ?? 0) - $reservado);
+            $disponible = app(EspacioAlmacen::class)->disponibleParaSalida(
+                (int) $this->almacen_origen_id, (int) $this->producto_id, (int) ($last?->cantidad_balance ?? 0)
+            );
+            $this->stock_disponible = max(0, $disponible - $reservado);
         } else {
             $this->stock_disponible = 0;
         }
@@ -94,6 +101,7 @@ class CreateTransferencia extends Component
         $this->validate([
             'almacen_origen_id' => 'required|exists:almacenes,id,archivado_en,NULL',
             'almacen_destino_id' => 'required|exists:almacenes,id,archivado_en,NULL|different:almacen_origen_id',
+            'lote_id' => 'nullable|integer|min:1',
             'producto_id' => 'required|exists:productos,id,archivado_en,NULL',
             'cantidad' => 'required|integer|min:1',
         ]);
@@ -114,6 +122,7 @@ class CreateTransferencia extends Component
 
         $this->items[] = [
             'producto_id' => $this->producto_id,
+            'lote_id' => $this->lote_id ? (int) $this->lote_id : null,
             'nombre' => $producto->nombre,
             'cantidad' => $this->cantidad,
             'precio' => $precioUnitario,
@@ -121,7 +130,7 @@ class CreateTransferencia extends Component
         ];
 
         $this->total = array_sum(array_column($this->items, 'subtotal'));
-        $this->reset(['producto_id', 'cantidad', 'stock_disponible']);
+        $this->reset(['producto_id', 'lote_id', 'cantidad', 'stock_disponible']);
     }
 
     public function removeItem($index)
@@ -198,7 +207,7 @@ class CreateTransferencia extends Component
                 $nuevoTotalOrig = max(0, $totalBalOrig - $totalSalidaOrig);
                 $nuevoCostoOrig = $nuevaCantOrig > 0 ? round($nuevoTotalOrig / $nuevaCantOrig, 4) : $costoOrig;
 
-                Inventarios::create([
+                $trasladados = $kardex->guardar([
                     'detalle' => "Transferencia Salida a Sede Destino - {$transferencia->serie}-{$transferencia->correlativo}",
                     'cantidad_salida' => $item['cantidad'],
                     'costo_salida' => $costoOrig,
@@ -210,7 +219,7 @@ class CreateTransferencia extends Component
                     'almacen_id' => $this->almacen_origen_id,
                     'inventariable_id' => $transferencia->id,
                     'inventariable_type' => Transferencias::class,
-                ]);
+                ], $item['lote_id'] ?? null);
 
                 // 2. Incrementar en Almacén Destino (CPP)
                 $lastDest = $kardex->ultimo($item['producto_id'], $this->almacen_destino_id, true);
@@ -222,7 +231,7 @@ class CreateTransferencia extends Component
                 $nuevoTotalDest = $totalBalDest + $totalSalidaOrig;
                 $nuevoCostoDest = $nuevaCantDest > 0 ? round($nuevoTotalDest / $nuevaCantDest, 4) : $costoOrig;
 
-                Inventarios::create([
+                $kardex->guardar([
                     'detalle' => "Transferencia Entrada desde Sede Origen - {$transferencia->serie}-{$transferencia->correlativo}",
                     'cantidad_entrada' => $item['cantidad'],
                     'costo_entrada' => $costoOrig,
@@ -234,7 +243,7 @@ class CreateTransferencia extends Component
                     'almacen_id' => $this->almacen_destino_id,
                     'inventariable_id' => $transferencia->id,
                     'inventariable_type' => Transferencias::class,
-                ]);
+                ], trasladados: $trasladados);
             }
 
             DB::commit();
@@ -266,6 +275,8 @@ class CreateTransferencia extends Component
             'serieTransferencia' => self::SERIE,
             'almacenes' => Almacenes::activos()->get(),
             'origenes' => Almacenes::activos()->when(auth()->user()->limiteAlmacen(), fn ($query, $id) => $query->whereKey($id))->get(),
+            'lotesManuales' => $this->almacen_origen_id && $this->producto_id && auth()->user()->puedeOperarAlmacen((int) $this->almacen_origen_id)
+                ? app(EspacioAlmacen::class)->opcionesManuales((int) $this->almacen_origen_id, (int) $this->producto_id) : null,
             'productos' => Productos::activos()->get(),
         ]);
     }

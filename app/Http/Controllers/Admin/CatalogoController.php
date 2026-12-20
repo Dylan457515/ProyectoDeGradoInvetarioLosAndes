@@ -81,6 +81,9 @@ class CatalogoController extends Controller
                 $conteos->where('almacen_id', $id)->exists(),
                 TurnosCaja::where('almacen_id', $id)->where('estado', 'abierto')->exists()
                     => 'El almacén tiene una orden, un conteo o un turno de caja pendiente.',
+                DB::table('reservas_zona')->join('zonas_almacen', 'zonas_almacen.id', '=', 'reservas_zona.zona_id')
+                    ->where('almacen_id', $id)->whereNull('liberada_en')->exists()
+                    => 'Libera las reservas de espacio antes de archivar el almacén.',
                 default => null,
             },
             $registro instanceof Categorias && ($registro->hijas()->activos()->exists() || $registro->productos()->activos()->exists())

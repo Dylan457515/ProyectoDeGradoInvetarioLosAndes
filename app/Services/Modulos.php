@@ -16,7 +16,7 @@ class Modulos
     public const CATALOGO = [
         'categorias' => ['Categorías', 'admin.categorias.*'],
         'productos' => ['Productos', 'admin.productos.*'],
-        'almacenes' => ['Almacenes', 'admin.almacenes.*'],
+        'almacenes' => ['Almacenes', 'admin.almacenes.*', 'admin.espacio.*'],
         'identidades' => ['Identidades', 'admin.identidades.*'],
         'proveedores' => ['Proveedores', 'admin.proveedores.*'],
         'clientes' => ['Clientes', 'admin.clientes.*'],

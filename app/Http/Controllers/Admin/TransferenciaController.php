@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Transferencias;
+use App\Services\EspacioAlmacen;
 use Illuminate\Http\Request;
 
 class TransferenciaController extends Controller
@@ -24,13 +25,13 @@ class TransferenciaController extends Controller
         return view('admin.transferencias.create');
     }
 
-    public function show(Request $request, Transferencias $transferencia)
+    public function show(Request $request, Transferencias $transferencia, EspacioAlmacen $espacio)
     {
         abort_unless($request->user()->puedeOperarAlmacen($transferencia->almacen_origen_id)
             || $request->user()->puedeOperarAlmacen($transferencia->almacen_destino_id), 403);
 
         $transferencia->load(['AlmacenOrigen', 'AlmacenDestino', 'detalles.producto']);
 
-        return view('admin.transferencias.show', compact('transferencia'));
+        return view('admin.transferencias.show', ['transferencia' => $transferencia, 'despachos' => $espacio->despachos($transferencia)]);
     }
 }
